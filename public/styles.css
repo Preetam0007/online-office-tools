@@ -1008,19 +1008,6 @@ select {
   color: var(--text);
 }
 
-.footer-links {
-  display: flex;
-  align-items: center;
-  gap: 1.1rem;
-  flex-wrap: wrap;
-  font-size: 0.78rem;
-  color: var(--muted);
-}
-
-.footer-links a {
-  font-weight: 600;
-}
-
 /* ---------------- Modal ---------------- */
 
 .modal {
