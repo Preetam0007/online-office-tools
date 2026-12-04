@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Online Office Tools — Free software for office work</title>
+    <meta
+      name="description"
+      content="Free office software downloads — PDF, documents, spreadsheets, images and more. Every tool explains what it does in simple words. No signup, no payment."
+    />
+    <meta name="theme-color" content="#4f46e5" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <script>
+      // Theme ko pehle hi set karo taaki page load par flash na ho.
+      try {
+        var savedTheme = localStorage.getItem("oot:theme");
+        if (savedTheme === "dark" || savedTheme === "light") {
+          document.documentElement.dataset.theme = savedTheme;
+        } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+          document.documentElement.dataset.theme = "dark";
+        }
+      } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="config.js" defer></script>
+    <script src="i18n.js" defer></script>
+    <script src="demo-data.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#tools" data-i18n="a11y.skip">Skip to tools</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="#top">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64" role="img" focusable="false">
+              <rect x="13" y="13" width="16" height="16" rx="4" />
+              <rect x="35" y="13" width="16" height="16" rx="4" opacity=".8" />
+              <rect x="13" y="35" width="16" height="16" rx="4" opacity=".8" />
+              <rect x="35" y="35" width="16" height="16" rx="4" opacity=".55" />
+            </svg>
+          </span>
+          <span class="brand-text">
+            <strong>Online Office Tools</strong>
+            <span data-i18n="brand.tagline">Free office software</span>
+          </span>
+        </a>
+
+        <div class="header-actions">
+          <button id="langBtn" class="btn btn-ghost" type="button">
+            <span aria-hidden="true">🌐</span>
+            <span id="langLabel">हिंदी</span>
+          </button>
+          <button id="themeBtn" class="btn btn-icon" type="button" aria-label="Switch theme">
+            <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="4.2" />
+              <path
+                d="M12 2.4v2.4M12 19.2v2.4M4.6 4.6l1.7 1.7M17.7 17.7l1.7 1.7M2.4 12h2.4M19.2 12h2.4M4.6 19.4l1.7-1.7M17.7 6.3l1.7-1.7"
+              />
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2Z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="hero-glow" aria-hidden="true"></div>
+        <div class="container hero-inner">
+          <span class="pill">
+            <span class="pill-dot" aria-hidden="true"></span>
+            <span data-i18n="hero.badge">100% free · No signup · No payment</span>
+          </span>
+
+          <h1>
+            <span data-i18n="hero.title">Office tools that</span>
+            <span class="grad" data-i18n="hero.titleAccent">just work.</span>
+          </h1>
+
+          <p class="hero-sub" data-i18n="hero.sub">
+            Download handy software for PDFs, documents, spreadsheets, images and more.
+            Every tool explains in simple words what it does and who it is for.
+          </p>
+
+          <form class="search" id="searchForm" role="search">
+            <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m16.5 16.5 4 4" />
+            </svg>
+            <input
+              id="searchInput"
+              type="search"
+              autocomplete="off"
+              spellcheck="false"
+              data-i18n-placeholder="search.placeholder"
+              data-i18n-aria="search.label"
+              placeholder="Search tools — PDF, Excel, image, QR…"
+              aria-label="Search software"
+            />
+            <kbd class="search-hint" aria-hidden="true">/</kbd>
+          </form>
+
+          <div class="stats" id="stats">
+            <div class="stat">
+              <strong id="statTools">—</strong>
+              <span data-i18n="stats.tools">Tools</span>
+            </div>
+            <div class="stat">
+              <strong id="statDownloads">—</strong>
+              <span data-i18n="stats.downloads">Downloads</span>
+            </div>
+            <div class="stat">
+              <strong id="statCategories">—</strong>
+              <span data-i18n="stats.categories">Categories</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="container tools-section" id="tools">
+        <div class="toolbar">
+          <div
+            class="chips"
+            id="categoryChips"
+            role="group"
+            data-i18n-aria="filters.category"
+            aria-label="Category"
+          ></div>
+
+          <div class="toolbar-right">
+            <div class="select">
+              <select
+                id="platformSelect"
+                data-i18n-aria="filters.platform"
+                aria-label="Platform"
+              ></select>
+            </div>
+            <div class="select">
+              <select id="sortSelect" data-i18n-aria="filters.sort" aria-label="Sort by"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="results-head">
+          <p class="results-count" id="resultsCount" aria-live="polite">Loading tools…</p>
+          <div class="demo-banner" id="demoBanner" hidden></div>
+        </div>
+
+        <div id="grid" class="grid" aria-busy="true"></div>
+        <div id="stateBox" class="state" hidden></div>
+
+        <noscript>
+          <p class="state-note">
+            This site needs JavaScript to load software from GitHub. Please enable it and
+            reload. / सॉफ़्टवेयर दिखाने के लिए कृपया JavaScript चालू करें।
+          </p>
+        </noscript>
+      </section>
+
+      <section class="how" id="how">
+        <div class="container">
+          <div class="how-head">
+            <h2 data-i18n="how.title">How it works</h2>
+            <p data-i18n="how.sub">
+              No account, no payment, no ads. Just find a tool and download it.
+            </p>
+          </div>
+
+          <ol class="steps">
+            <li class="step">
+              <span class="step-num" aria-hidden="true">01</span>
+              <h3 data-i18n="how.step1.title">Find</h3>
+              <p data-i18n="how.step1.body">
+                Search or filter by category to find the right tool.
+              </p>
+            </li>
+            <li class="step">
+              <span class="step-num" aria-hidden="true">02</span>
+              <h3 data-i18n="how.step2.title">Understand</h3>
+              <p data-i18n="how.step2.body">
+                Read what the software does, who it is for and what it needs.
+              </p>
+            </li>
+            <li class="step">
+              <span class="step-num" aria-hidden="true">03</span>
+              <h3 data-i18n="how.step3.title">Download</h3>
+              <p data-i18n="how.step3.body">
+                Download the file directly from the release. Always free.
+              </p>
+            </li>
+          </ol>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <span class="brand-mark small" aria-hidden="true">
+            <svg viewBox="0 0 64 64" focusable="false">
+              <rect x="13" y="13" width="16" height="16" rx="4" />
+              <rect x="35" y="13" width="16" height="16" rx="4" opacity=".8" />
+              <rect x="13" y="35" width="16" height="16" rx="4" opacity=".8" />
+              <rect x="35" y="35" width="16" height="16" rx="4" opacity=".55" />
+            </svg>
+          </span>
+          <div>
+            <strong>Online Office Tools</strong>
+            <span data-i18n="footer.note">Free forever. No ads, no signup, no payment.</span>
+          </div>
+        </div>
+
+        <div class="footer-links">
+          <a
+            data-i18n="footer.add"
+            href="https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Add your software</a
+          >
+          <span data-i18n="footer.built">Built with GitHub Releases + Cloudflare Pages</span>
+        </div>
+      </div>
+    </footer>
+
+    <dialog id="toolModal" class="modal" aria-labelledby="modalTitle">
+      <div class="modal-scroll" id="modalContent"></div>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

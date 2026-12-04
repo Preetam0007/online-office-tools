@@ -1,0 +1,14 @@
+{
+  "name": "online-office-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Online Office Tools — free software portal powered by GitHub Releases + Cloudflare Pages",
+  "scripts": {
+    "dev": "wrangler pages dev public",
+    "deploy": "wrangler pages deploy public --project-name online-office-tools",
+    "check": "node --check public/app.js && node --check public/i18n.js && node --check public/config.js && node --check public/demo-data.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

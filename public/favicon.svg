@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Online Office Tools">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6366f1" />
+      <stop offset="1" stop-color="#8b5cf6" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#g)" />
+  <g fill="#fff">
+    <rect x="13" y="13" width="16" height="16" rx="4" />
+    <rect x="35" y="13" width="16" height="16" rx="4" opacity=".8" />
+    <rect x="13" y="35" width="16" height="16" rx="4" opacity=".8" />
+    <rect x="35" y="35" width="16" height="16" rx="4" opacity=".55" />
+  </g>
+</svg>

@@ -1,0 +1,11 @@
+name = "online-office-tools"
+compatibility_date = "2025-01-01"
+pages_build_output_dir = "public"
+
+# Optional: default repo yahan bhi set kar sakte hain.
+# [vars]
+# GITHUB_OWNER = "your-username"
+# GITHUB_REPO = "online-office-tools"
+
+# GITHUB_TOKEN ko secret ki tarah rakhein (wrangler.toml mein na likhein):
+#   npx wrangler pages secret put GITHUB_TOKEN --project-name online-office-tools
