@@ -1001,6 +1001,13 @@ select {
   color: var(--muted);
 }
 
+.footer-dev {
+  margin-top: 0.2rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
 .footer-links {
   display: flex;
   align-items: center;

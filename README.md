@@ -195,3 +195,7 @@ Domain bhi free: `*.pages.dev`. Custom domain lagana ho to Cloudflare par free h
 ## License
 
 Site ka code aap apne use ke liye freely modify kar sakte hain. Uploaded software ka license uska apna hota hai — release mein `license` field bharein.
+
+---
+
+**Developed by Preetam Sahu**
