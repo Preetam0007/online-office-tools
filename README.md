@@ -194,7 +194,22 @@ Domain bhi free: `*.pages.dev`. Custom domain lagana ho to Cloudflare par free h
 
 ## License
 
-Site ka code aap apne use ke liye freely modify kar sakte hain. Uploaded software ka license uska apna hota hai — release mein `license` field bharein.
+Ye project proprietary hai — **© 2026 Preetam Sahu, All rights reserved**. Dekhna/fork karna personal evaluation ke liye theek hai, par public deploy, redistribution ya selling ke liye likhit permission chahiye. Details: [`LICENSE`](LICENSE).
+
+Uploaded software ka license uska apna hota hai — release mein `license` field bharein.
+
+## Legal
+
+Site par ye legal documents live hain: [`public/legal.html`](public/legal.html)
+
+- Terms of Use
+- Disclaimer (software "as is", no warranty, download at your own risk)
+- Limitation of Liability
+- Copyright & Intellectual Property
+- Privacy Policy (no accounts, no payments, local storage only)
+- Contact / takedown process
+
+> Note: Ye standard legal text hai, koi lawyer-drafted advice nahi. Bada commercial launch karne se pehle ek Indian lawyer se review karwana behtar hai. Developer-side checklist: [`docs/legal-checklist.md`](docs/legal-checklist.md) — ismein license (AGPL/GPL), evidence records, IT Rules aur code-signing jaise practical points hain.
 
 ---
 

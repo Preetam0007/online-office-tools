@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "wrangler pages dev public",
     "deploy": "wrangler pages deploy public --project-name online-office-tools",
-    "check": "node --check public/app.js && node --check public/i18n.js && node --check public/config.js && node --check public/demo-data.js"
+    "check": "node --check public/app.js && node --check public/i18n.js && node --check public/config.js && node --check public/demo-data.js && node --check public/consent.js"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"

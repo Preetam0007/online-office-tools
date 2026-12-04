@@ -26,6 +26,7 @@
     <script src="i18n.js" defer></script>
     <script src="demo-data.js" defer></script>
     <script src="app.js" defer></script>
+    <script src="consent.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#tools" data-i18n="a11y.skip">Skip to tools</a>
@@ -214,8 +215,68 @@
             <span class="footer-dev" data-i18n="footer.dev">Developed by Preetam Sahu</span>
           </div>
         </div>
+
+        <div class="footer-legal">
+          <span data-i18n="footer.copyright">© 2026 Preetam Sahu. All rights reserved.</span>
+          <nav class="footer-legal-links" aria-label="Legal">
+            <a href="legal.html#terms" data-i18n="footer.terms">Terms of Use</a>
+            <a href="legal.html#privacy" data-i18n="footer.privacy">Privacy</a>
+            <a href="legal.html#disclaimer" data-i18n="footer.disclaimer">Disclaimer</a>
+            <a href="legal.html#copyright" data-i18n="footer.ip">Copyright</a>
+            <a href="legal.html#contact" data-i18n="footer.contact">Contact</a>
+            <button type="button" class="footer-consent" data-consent-open data-i18n="footer.consent">
+              Consent
+            </button>
+          </nav>
+        </div>
       </div>
     </footer>
+
+    <aside
+      class="consent-banner"
+      id="consentBanner"
+      role="region"
+      aria-label="Privacy consent"
+      hidden
+    >
+      <div class="container consent-inner">
+        <p data-i18n="consent.bannerText">
+          We do not use cookies, ads or trackers. Only your theme and language are saved in this browser.
+          By continuing, you agree to our Terms and Privacy Policy.
+        </p>
+        <div class="consent-actions">
+          <a href="legal.html#privacy" data-i18n="consent.learn">Terms &amp; Privacy</a>
+          <button type="button" class="btn btn-primary consent-accept" id="consentAccept" data-i18n="consent.accept">
+            I agree
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <dialog id="consentModal" class="modal consent-modal" aria-labelledby="consentTitle">
+      <div class="consent-box">
+        <h2 id="consentTitle" data-i18n="consent.downloadTitle">Before you download</h2>
+        <p data-i18n="consent.downloadBody">
+          This software is provided “as is”, without warranty. Downloading and running it is at your own
+          risk. Verify the SHA-256 checksum and scan the file with your antivirus.
+        </p>
+        <a class="consent-more" href="legal.html#disclaimer" data-i18n="consent.readDisclaimer">
+          Read the full Disclaimer
+        </a>
+        <label class="consent-check">
+          <input type="checkbox" id="consentCheck" />
+          <span data-i18n="consent.check">I have read and agree to the Terms and Disclaimer.</span>
+        </label>
+        <div class="consent-actions">
+          <button type="button" class="btn btn-ghost" id="consentCancel" data-i18n="consent.cancel">
+            Cancel
+          </button>
+          <button type="button" class="btn btn-primary" id="consentContinue" disabled data-i18n="consent.continue">
+            Continue download
+          </button>
+        </div>
+      </div>
+    </dialog>
 
     <dialog id="toolModal" class="modal" aria-labelledby="modalTitle">
       <div class="modal-scroll" id="modalContent"></div>
