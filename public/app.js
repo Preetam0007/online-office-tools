@@ -335,6 +335,7 @@
       },
       license: (meta.license || "").trim(),
       website: (meta.website || "").trim(),
+      openUrl: (meta.open_url || meta.openurl || "").trim(),
       size: (meta.size || "").trim() || (totalSize ? formatBytes(totalSize) : ""),
       publishedAt: release.published_at || release.created_at || "",
       prerelease: Boolean(release.prerelease),
@@ -618,11 +619,18 @@
     const tagline = release.tagline[state.lang] || release.tagline.en || release.tagline.hi || "";
     const platforms = release.platforms.map(platformLabel).join(" · ");
     const version = release.version ? "v" + release.version : "";
+    const isWebApp = Boolean(release.openUrl);
+    const openHref = isWebApp ? safeUrl(release.openUrl) : "";
+    const trigger = isWebApp
+      ? `data-action="open-app" data-url="${esc(openHref)}"`
+      : `data-action="open" data-id="${esc(release.id)}"`;
+    const aria = (isWebApp ? t("card.open") : t("card.details")) + ": " + release.name;
+    const cta = isWebApp ? t("card.open") : t("card.details");
 
     return `
-      <article class="card" style="--i:${index}">
-        <button type="button" class="card-hit" data-action="open" data-id="${esc(release.id)}"
-          aria-label="${esc(t("card.details") + ": " + release.name)}"></button>
+      <article class="card${isWebApp ? " card-web" : ""}" style="--i:${index}">
+        <button type="button" class="card-hit" ${trigger}
+          aria-label="${esc(aria)}"></button>
 
         <div class="card-head">
           <span class="tool-icon" aria-hidden="true">${esc(iconFor(release))}</span>
@@ -636,12 +644,16 @@
           ${version ? `<span>${esc(version)}</span>` : ""}
           <span>${esc(platforms)}</span>
           ${release.size ? `<span>${esc(release.size)}</span>` : ""}
-          <span title="${esc(t("modal.downloads"))}">⬇ ${esc(formatNum(release.downloads))}</span>
+          ${
+            isWebApp
+              ? ""
+              : `<span title="${esc(t("modal.downloads"))}">⬇ ${esc(formatNum(release.downloads))}</span>`
+          }
         </div>
 
         <div class="card-foot">
           <span class="free-tag">${esc(t("card.free"))}</span>
-          <span class="card-cta">${esc(t("card.details"))} <span aria-hidden="true">→</span></span>
+          <span class="card-cta">${esc(cta)} <span aria-hidden="true">→</span></span>
         </div>
       </article>`;
   }
@@ -861,9 +873,19 @@
       [t("modal.downloads"), formatNum(release.downloads)],
     ].filter((entry) => entry[1]);
 
-    const files = release.assets.length
-      ? '<ul class="files">' + release.assets.map(assetHTML).join("") + "</ul>"
-      : `<p class="muted">${esc(t("modal.noFiles"))}</p>`;
+    const openLink = safeUrl(release.openUrl);
+    const files = release.openUrl
+      ? `<div class="web-launch">
+           <p class="muted">${esc(t("modal.webNote"))}</p>
+           ${
+             openLink
+               ? `<a class="btn btn-primary" href="${esc(openLink)}">${esc(t("modal.open"))} →</a>`
+               : ""
+           }
+         </div>`
+      : release.assets.length
+        ? '<ul class="files">' + release.assets.map(assetHTML).join("") + "</ul>"
+        : `<p class="muted">${esc(t("modal.noFiles"))}</p>`;
 
     const githubUrl = safeUrl(release.htmlUrl);
     const copyValue = safeUrl(release.htmlUrl) || window.location.href.split("#")[0];
@@ -903,7 +925,7 @@
         }
 
         <section>
-          <h3>${esc(t("modal.files"))}</h3>
+          <h3>${esc(release.openUrl ? t("modal.open") : t("modal.files"))}</h3>
           ${files}
         </section>
 
@@ -1101,6 +1123,9 @@
 
       if (action === "open") {
         openModal(trigger.dataset.id);
+      } else if (action === "open-app") {
+        const url = safeUrl(trigger.dataset.url);
+        if (url) window.location.href = url;
       } else if (action === "close-modal") {
         closeModal();
       } else if (action === "retry") {

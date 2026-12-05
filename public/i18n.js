@@ -11,6 +11,8 @@ window.OOT_I18N = {
     "hero.titleAccent": "just work.",
     "hero.sub":
       "Download handy software for PDFs, documents, spreadsheets, images and more. Every tool explains in simple words what it does and who it is for.",
+    "hero.open": "Open Docs Editor",
+    "hero.openNote": "No install — start typing right in your browser",
     "search.label": "Search software",
     "search.placeholder": "Search tools — PDF, Excel, image, QR…",
     "stats.tools": "Tools",
@@ -28,6 +30,7 @@ window.OOT_I18N = {
     "results.filtered": "{n} of {total} tools",
     "card.free": "Free",
     "card.details": "View details",
+    "card.open": "Open editor",
     "card.downloads": "{n} downloads",
     "demo.badge": "Demo mode",
     "demo.note":
@@ -58,6 +61,9 @@ window.OOT_I18N = {
     "modal.noFiles": "No files attached to this release yet.",
     "modal.download": "Download",
     "modal.prerelease": "Pre-release",
+    "modal.open": "Open editor",
+    "modal.webNote":
+      "Runs in your browser — nothing to install. Your document stays private and is saved only in this browser.",
     "copy.link": "Copy link",
     "copy.done": "Link copied",
     "how.title": "How it works",
@@ -114,6 +120,8 @@ window.OOT_I18N = {
     "hero.titleAccent": "बिना झंझट।",
     "hero.sub":
       "PDF, दस्तावेज़, स्प्रेडशीट, इमेज और बहुत कुछ के लिए आसान सॉफ़्टवेयर डाउनलोड करें। हर टूल आसान शब्दों में बताता है कि वह क्या करता है और किसके लिए है।",
+    "hero.open": "डॉक्स एडिटर खोलें",
+    "hero.openNote": "इंस्टॉल नहीं — सीधे ब्राउज़र में टाइप करें",
     "search.label": "सॉफ़्टवेयर खोजें",
     "search.placeholder": "टूल खोजें — PDF, Excel, इमेज, QR…",
     "stats.tools": "टूल्स",
@@ -131,6 +139,7 @@ window.OOT_I18N = {
     "results.filtered": "{total} में से {n} टूल्स",
     "card.free": "मुफ़्त",
     "card.details": "पूरी जानकारी",
+    "card.open": "एडिटर खोलें",
     "card.downloads": "{n} डाउनलोड",
     "demo.badge": "डेमो मोड",
     "demo.note":
@@ -162,6 +171,9 @@ window.OOT_I18N = {
     "modal.noFiles": "इस रिलीज़ में अभी कोई फ़ाइल नहीं जुड़ी है।",
     "modal.download": "डाउनलोड",
     "modal.prerelease": "प्री-रिलीज़",
+    "modal.open": "एडिटर खोलें",
+    "modal.webNote":
+      "सीधे ब्राउज़र में चलता है — कुछ इंस्टॉल नहीं करना है। आपका दस्तावेज़ इसी ब्राउज़र में निजी तौर पर सेव रहता है।",
     "copy.link": "लिंक कॉपी करें",
     "copy.done": "लिंक कॉपी हो गया",
     "how.title": "यह कैसे काम करता है",
