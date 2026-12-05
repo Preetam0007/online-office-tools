@@ -1,1461 +1,714 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Docs Editor — Online Office Tools</title>
-    <meta
-      name="description"
-      content="Free online document editor. Open and start typing — no install, no signup. Your document is saved privately in your browser."
-    />
-    <meta name="theme-color" content="#1a73e8" />
-    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <style>
-      :root {
-        --blue: #1a73e8;
-        --blue-soft: #e8f0fe;
-        --ink: #202124;
-        --muted: #5f6368;
-        --line: #dadce0;
-        --chrome: #ffffff;
-        --canvas: #f1f4f9;
-        --hover: #f1f3f4;
-        --shadow: 0 1px 3px rgba(60, 64, 67, 0.3), 0 4px 8px rgba(60, 64, 67, 0.15);
-        --font-ui: Arial, "Helvetica Neue", "Noto Sans Devanagari", sans-serif;
-        --font-doc: Arial, "Noto Sans Devanagari", "Nirmala UI", sans-serif;
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-
-      html,
-      body {
-        height: 100%;
-        margin: 0;
-      }
-
-      body {
-        font-family: var(--font-ui);
-        color: var(--ink);
-        background: var(--canvas);
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-      }
-
-      button,
-      input,
-      select {
-        font: inherit;
-        color: inherit;
-      }
-
-      button {
-        cursor: pointer;
-      }
-
-      svg {
-        display: block;
-        width: 18px;
-        height: 18px;
-        fill: none;
-        stroke: currentColor;
-        stroke-width: 1.9;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-      }
-
-      /* ---------- App bar ---------- */
-      .appbar {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        min-height: 64px;
-        padding: 8px 12px;
-        background: var(--chrome);
-        border-bottom: 1px solid transparent;
-        flex: 0 0 auto;
-        z-index: 3;
-      }
-
-      .back {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        height: 40px;
-        padding: 0 10px;
-        border: 0;
-        border-radius: 6px;
-        background: transparent;
-        color: var(--muted);
-        text-decoration: none;
-      }
-
-      .back:hover {
-        background: var(--hover);
-        color: var(--ink);
-      }
-
-      .back span {
-        font-size: 13px;
-      }
-
-      .brand-mark {
-        display: grid;
-        place-items: center;
-        width: 36px;
-        height: 36px;
-        border-radius: 8px;
-        background: var(--blue);
-        color: #fff;
-        font-size: 19px;
-        flex: 0 0 auto;
-      }
-
-      .title-wrap {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-        flex: 1 1 auto;
-      }
-
-      #docTitle {
-        width: min(100%, 520px);
-        padding: 3px 6px;
-        border: 1px solid transparent;
-        border-radius: 4px;
-        font-size: 18px;
-        line-height: 1.3;
-        background: transparent;
-      }
-
-      #docTitle:hover {
-        border-color: var(--line);
-      }
-
-      #docTitle:focus {
-        outline: none;
-        border-color: var(--blue);
-        background: #fff;
-      }
-
-      .title-meta {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        padding-left: 7px;
-        font-size: 12px;
-        color: var(--muted);
-        min-height: 16px;
-      }
-
-      .save-dot {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: #34a853;
-        flex: 0 0 auto;
-      }
-
-      .appbar-actions {
-        display: flex;
-        align-items: center;
-        gap: 2px;
-        margin-left: auto;
-      }
-
-      .tb-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        min-width: 34px;
-        height: 34px;
-        padding: 0 8px;
-        border: 0;
-        border-radius: 6px;
-        background: transparent;
-        color: #3c4043;
-        font-size: 13px;
-      }
-
-      .tb-btn:hover:not(:disabled) {
-        background: var(--hover);
-      }
-
-      .tb-btn:disabled {
-        opacity: 0.38;
-        cursor: default;
-      }
-
-      .tb-btn.active {
-        background: var(--blue-soft);
-        color: var(--blue);
-      }
-
-      .tb-btn:focus-visible,
-      .back:focus-visible,
-      summary:focus-visible {
-        outline: 2px solid var(--blue);
-        outline-offset: 1px;
-      }
-
-      .divider {
-        width: 1px;
-        height: 22px;
-        margin: 0 4px;
-        background: var(--line);
-        flex: 0 0 auto;
-      }
-
-      /* ---------- Toolbar ---------- */
-      .toolbar {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        padding: 4px 10px 6px;
-        background: var(--chrome);
-        border-bottom: 1px solid var(--line);
-        flex: 0 0 auto;
-        overflow-x: auto;
-        scrollbar-width: thin;
-        z-index: 2;
-      }
-
-      .tb-row {
-        display: flex;
-        align-items: center;
-        gap: 2px;
-        min-height: 36px;
-        white-space: nowrap;
-      }
-
-      .tb-select {
-        height: 30px;
-        padding: 0 4px;
-        border: 1px solid transparent;
-        border-radius: 4px;
-        background: transparent;
-        font-size: 13px;
-        color: #3c4043;
-        cursor: pointer;
-      }
-
-      .tb-select:hover {
-        background: var(--hover);
-      }
-
-      .tb-select:focus {
-        outline: 2px solid var(--blue);
-        outline-offset: 1px;
-      }
-
-      #fontName {
-        width: 132px;
-      }
-
-      #fontSize {
-        width: 62px;
-      }
-
-      #spacing {
-        width: 84px;
-      }
-
-      .swatch {
-        position: relative;
-        display: inline-flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        width: 32px;
-        height: 30px;
-        border: 1px solid transparent;
-        border-radius: 4px;
-        background: transparent;
-        cursor: pointer;
-        padding: 0;
-      }
-
-      .swatch:hover {
-        background: var(--hover);
-      }
-
-      .swatch .swatch-letter {
-        font-size: 13px;
-        font-weight: 700;
-        line-height: 1;
-      }
-
-      .swatch input {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        opacity: 0;
-        cursor: pointer;
-        border: 0;
-        padding: 0;
-      }
-
-      .swatch .bar {
-        width: 16px;
-        height: 3px;
-        margin-top: 2px;
-        border-radius: 1px;
-        background: #000;
-      }
-
-      .swatch.hi .bar {
-        background: #fbbc04;
-      }
-
-      .menu {
-        position: relative;
-      }
-
-      .menu > summary {
-        list-style: none;
-        cursor: pointer;
-        user-select: none;
-      }
-
-      .menu > summary::-webkit-details-marker {
-        display: none;
-      }
-
-      .menu[open] > summary {
-        background: var(--hover);
-      }
-
-      .menu-list {
-        position: absolute;
-        top: calc(100% + 6px);
-        right: 0;
-        min-width: 190px;
-        padding: 6px;
-        border: 1px solid var(--line);
-        border-radius: 8px;
-        background: #fff;
-        box-shadow: var(--shadow);
-        z-index: 20;
-      }
-
-      .menu-list button {
-        display: flex;
-        width: 100%;
-        padding: 8px 10px;
-        border: 0;
-        border-radius: 5px;
-        background: transparent;
-        text-align: left;
-        font-size: 13px;
-      }
-
-      .menu-list button:hover {
-        background: var(--hover);
-      }
-
-      .menu-list .hint {
-        margin-left: auto;
-        padding-left: 14px;
-        color: var(--muted);
-        font-size: 12px;
-      }
-
-      /* ---------- Canvas / page ---------- */
-      .workspace {
-        flex: 1 1 auto;
-        overflow: auto;
-        padding: 14px 16px 40px;
-        scroll-behavior: smooth;
-      }
-
-      .ruler {
-        width: 794px;
-        max-width: 100%;
-        height: 18px;
-        margin: 0 auto 10px;
-        border: 1px solid var(--line);
-        border-radius: 3px;
-        background: #fff
-          repeating-linear-gradient(
-            90deg,
-            #bdc1c6 0 1px,
-            transparent 1px 24px
-          );
-        background-size: auto 6px;
-        background-repeat: repeat-x;
-        background-position: 0 bottom;
-        opacity: 0.9;
-      }
-
-      .page-wrap {
-        display: flex;
-        justify-content: center;
-      }
-
-      .page {
-        width: 794px;
-        max-width: 100%;
-        min-height: 1050px;
-        padding: 88px 84px;
-        background: #fff;
-        border: 1px solid #e3e6ea;
-        border-radius: 2px;
-        box-shadow: var(--shadow);
-        font-family: var(--font-doc);
-        font-size: 16px;
-        line-height: 1.55;
-        color: #1f1f1f;
-        outline: none;
-        overflow-wrap: anywhere;
-        white-space: pre-wrap;
-        caret-color: var(--blue);
-      }
-
-      .page:focus {
-        border-color: #d2d6dc;
-      }
-
-      .page:empty::before,
-      .page.is-empty::before {
-        content: attr(data-placeholder);
-        color: #9aa0a6;
-        pointer-events: none;
-      }
-
-      .page h1,
-      .page h2,
-      .page h3 {
-        line-height: 1.25;
-        margin: 0.4em 0;
-      }
-
-      .page p {
-        margin: 0 0 0.55em;
-      }
-
-      .page a {
-        color: var(--blue);
-      }
-
-      .page blockquote {
-        margin: 0.6em 0;
-        padding-left: 14px;
-        border-left: 3px solid var(--line);
-        color: #444;
-      }
-
-      .page img {
-        max-width: 100%;
-        height: auto;
-      }
-
-      .page table {
-        border-collapse: collapse;
-        width: 100%;
-        margin: 0.5em 0;
-      }
-
-      .page td,
-      .page th {
-        border: 1px solid #bdc1c6;
-        padding: 6px 8px;
-        vertical-align: top;
-      }
-
-      /* ---------- Status bar ---------- */
-      .statusbar {
-        display: flex;
-        align-items: center;
-        gap: 18px;
-        min-height: 30px;
-        padding: 0 16px;
-        border-top: 1px solid var(--line);
-        background: var(--chrome);
-        font-size: 12px;
-        color: var(--muted);
-        flex: 0 0 auto;
-      }
-
-      .statusbar .spacer {
-        flex: 1 1 auto;
-      }
-
-      .statusbar kbd {
-        padding: 1px 4px;
-        border: 1px solid var(--line);
-        border-bottom-width: 2px;
-        border-radius: 3px;
-        background: #fff;
-        font-size: 10px;
-      }
-
-      /* ---------- Toast ---------- */
-      .toast {
-        position: fixed;
-        left: 50%;
-        bottom: 46px;
-        transform: translate(-50%, 20px);
-        padding: 10px 18px;
-        border-radius: 8px;
-        background: #323639;
-        color: #fff;
-        font-size: 13px;
-        box-shadow: var(--shadow);
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.2s, transform 0.2s;
-        z-index: 50;
-      }
-
-      .toast.show {
-        opacity: 1;
-        transform: translate(-50%, 0);
-      }
-
-      /* ---------- Mobile ---------- */
-      @media (max-width: 720px) {
-        .appbar {
-          flex-wrap: wrap;
-          gap: 4px;
-          padding: 6px 8px;
-        }
-
-        .back {
-          padding: 0 6px;
-        }
-
-        .back span,
-        .btn-label {
-          display: none;
-        }
-
-        .brand-mark {
-          width: 32px;
-          height: 32px;
-          font-size: 17px;
-        }
-
-        #docTitle {
-          font-size: 16px;
-          width: 100%;
-        }
-
-        .title-wrap {
-          order: 3;
-          flex-basis: 100%;
-        }
-
-        .title-meta {
-          display: none;
-        }
-
-        .workspace {
-          padding: 10px 8px 30px;
-        }
-
-        .ruler {
-          display: none;
-        }
-
-        .page {
-          min-height: calc(100vh - 230px);
-          padding: 34px 22px;
-          border-radius: 0;
-          border-left: 0;
-          border-right: 0;
-        }
-
-        .statusbar .hint {
-          display: none;
-        }
-      }
-
-      @media print {
-        @page {
-          margin: 20mm;
-        }
-
-        body {
-          display: block;
-          overflow: visible;
-          background: #fff;
-        }
-
-        .appbar,
-        .toolbar,
-        .ruler,
-        .statusbar,
-        .toast {
-          display: none !important;
-        }
-
-        .workspace {
-          overflow: visible;
-          padding: 0;
-        }
-
-        .page {
-          width: auto;
-          max-width: none;
-          min-height: 0;
-          padding: 0;
-          border: 0;
-          box-shadow: none;
-          font-size: 11pt;
-        }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        .toast {
-          transition: none;
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <header class="appbar">
-      <a class="back" href="./" data-i18n-title="ed.backTitle" title="Back to all tools">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
-        <span data-i18n="ed.back">All tools</span>
-      </a>
-
-      <span class="brand-mark" aria-hidden="true">📝</span>
-
-      <div class="title-wrap">
-        <input
-          id="docTitle"
-          type="text"
-          maxlength="120"
-          autocomplete="off"
-          spellcheck="false"
-          data-i18n-placeholder="ed.untitled"
-          placeholder="Untitled document"
-          aria-label="Document title"
-        />
-        <span class="title-meta">
-          <span class="save-dot" aria-hidden="true"></span>
-          <span id="saveState" data-i18n="ed.saved">Saved in this browser</span>
-        </span>
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'" />
+  <title>Docs Editor — Online Office Tools</title>
+  <meta name="description" content="Free online document editor. Type in Hindi or English, format like Word, convert Krutidev to Unicode, and save privately in your browser. No install, no signup." />
+  <meta name="theme-color" content="#2b579a" />
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="editor-app/styles.css" />
+  <link rel="stylesheet" href="editor-app/web.css" />
+</head>
+<body>
+<noscript><div style="padding:16px;font-family:Arial,sans-serif;background:#fff3cd;color:#664d03;border-bottom:1px solid #ffda6a">Docs Editor chalane ke liye JavaScript on karein.</div></noscript>
+<div id="app">
+
+  <!-- ===== Title strip ===== -->
+  <header id="titlebar">
+    <a class="portal-back" href="../" title="Online Office Tools — sab tools" aria-label="Back to Online Office Tools">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      <span>All tools</span>
+    </a>
+    <div class="brand">
+      <span class="brand-mark">DE</span>
+      <span class="brand-name">Docs Editor</span>
+    </div>
+    <div class="doc-title" id="docTitle">Untitled Document</div>
+    <div class="quick-actions">
+      <button class="qa" id="qaSave" title="Save (Ctrl+S)">💾 Save</button>
+      <button class="qa" id="qaPrint" title="Print (Ctrl+P)">🖨 Print</button>
+      <button class="qa accent" id="qaConvert" title="Selected text ya poora document convert karo (Ctrl+Shift+C)">⚡ Convert</button>
+    </div>
+  </header>
+
+  <!-- ===== Tabs ===== -->
+  <nav id="tabs" role="tablist">
+    <button class="tab file-tab" data-tab="file">File</button>
+    <button class="tab active" data-tab="home">Home</button>
+    <button class="tab" data-tab="insert">Insert</button>
+    <button class="tab" data-tab="draw">Draw</button>
+    <button class="tab" data-tab="design">Design</button>
+    <button class="tab" data-tab="layout">Layout</button>
+    <button class="tab" data-tab="references">References</button>
+    <button class="tab" data-tab="mailings">Mailings</button>
+    <button class="tab" data-tab="review">Review</button>
+    <button class="tab" data-tab="view">View</button>
+    <button class="tab" data-tab="help">Help</button>
+  </nav>
+
+  <!-- ===== Ribbon ===== -->
+  <section id="ribbon">
+
+    <!-- HOME -->
+    <div class="panel active" data-panel="home">
+      <div class="group">
+        <div class="g-label">Clipboard</div>
+        <div class="g-row">
+          <button class="rb big" data-cmd="paste" title="Paste (Ctrl+V)">📋<span>Paste</span></button>
+          <button class="rb" data-cmd="cut" title="Cut (Ctrl+X)">✂<span>Cut</span></button>
+          <button class="rb" data-cmd="copy" title="Copy (Ctrl+C)">⧉<span>Copy</span></button>
+          <button class="rb big" id="btnFormatPainter" title="Format Painter — formatting copy karke doosre text par lagao">🖌<span>Painter</span></button>
+        </div>
       </div>
-
-      <div class="appbar-actions">
-        <button class="tb-btn" id="langBtn" type="button" title="भाषा बदलें / Change language">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" />
-          </svg>
-          <span id="langLabel">हिंदी</span>
-        </button>
-
-        <button class="tb-btn" id="newBtn" type="button" data-i18n-title="ed.new" title="New">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-            <path d="M14 3v5h5M12 12v5M9.5 14.5h5" />
-          </svg>
-          <span class="btn-label" data-i18n="ed.new">New</span>
-        </button>
-
-        <button class="tb-btn" id="openBtn" type="button" data-i18n-title="ed.openTitle" title="Open a file">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-          </svg>
-          <span class="btn-label" data-i18n="ed.open">Open</span>
-        </button>
-
-        <button class="tb-btn" id="printBtn" type="button" data-i18n-title="ed.print" title="Print">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-            <rect x="7" y="14" width="10" height="7" rx="1" />
-          </svg>
-          <span class="btn-label" data-i18n="ed.print">Print</span>
-        </button>
-
-        <details class="menu" id="downloadMenu">
-          <summary class="tb-btn" data-i18n-title="ed.download" title="Download">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
-            </svg>
-            <span class="btn-label" data-i18n="ed.download">Download</span>
-          </summary>
-          <div class="menu-list" role="menu">
-            <button type="button" role="menuitem" data-export="doc">
-              <span data-i18n="ed.exportDoc">Word document</span>
-              <span class="hint">.doc</span>
-            </button>
-            <button type="button" role="menuitem" data-export="html">
-              <span data-i18n="ed.exportHtml">Web page</span>
-              <span class="hint">.html</span>
-            </button>
-            <button type="button" role="menuitem" data-export="txt">
-              <span data-i18n="ed.exportTxt">Plain text</span>
-              <span class="hint">.txt</span>
-            </button>
-          </div>
-        </details>
+      <div class="group">
+        <div class="g-label">Krutidev / Unicode</div>
+        <div class="g-row">
+          <button class="rb conv" id="btnConvertAuto" title="Selected text ya poora document convert karo (Ctrl+Shift+C)">⚡<span>Convert</span></button>
+          <button class="rb" id="btnK2U" title="Krutidev → Unicode">K→U</button>
+          <button class="rb" id="btnU2K" title="Unicode → Krutidev">U→K</button>
+          <button class="rb" id="btnKrutiMode" title="Krutidev me type karne ke liye editor font on/off karo">अ<span>Kruti Font</span></button>
+        </div>
       </div>
-    </header>
-
-    <div class="toolbar" id="toolbar" role="toolbar" aria-label="Formatting">
-      <div class="tb-row">
-        <button class="tb-btn" type="button" data-cmd="undo" data-i18n-title="ed.undo" title="Undo (Ctrl+Z)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5" /><path d="M4 12h9a6 6 0 0 1 0 12" /></svg>
-        </button>
-        <button class="tb-btn" type="button" data-cmd="redo" data-i18n-title="ed.redo" title="Redo (Ctrl+Y)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7l5 5-5 5" /><path d="M20 12h-9a6 6 0 0 0 0 12" /></svg>
-        </button>
-
-        <span class="divider" aria-hidden="true"></span>
-
-        <select class="tb-select" id="fontName" data-i18n-title="ed.font" title="Font" aria-label="Font family">
-          <option value="Arial">Arial</option>
-          <option value="Calibri">Calibri</option>
-          <option value="Georgia">Georgia</option>
-          <option value="Times New Roman">Times New Roman</option>
-          <option value="Courier New">Courier New</option>
-          <option value="Verdana">Verdana</option>
-          <option value="Noto Sans Devanagari">Noto Sans Devanagari</option>
-          <option value="Mangal">Mangal</option>
-          <option value="Kruti Dev 010">Kruti Dev 010</option>
-        </select>
-
-        <select class="tb-select" id="fontSize" data-i18n-title="ed.size" title="Font size" aria-label="Font size">
-          <option>8</option>
-          <option>9</option>
-          <option>10</option>
-          <option>11</option>
-          <option>12</option>
-          <option selected>16</option>
-          <option>18</option>
-          <option>20</option>
-          <option>24</option>
-          <option>28</option>
-          <option>36</option>
-          <option>48</option>
-          <option>72</option>
-        </select>
-
-        <span class="divider" aria-hidden="true"></span>
-
-        <button class="tb-btn" type="button" data-cmd="bold" data-i18n-title="ed.bold" title="Bold (Ctrl+B)">
-          <strong>B</strong>
-        </button>
-        <button class="tb-btn" type="button" data-cmd="italic" data-i18n-title="ed.italic" title="Italic (Ctrl+I)">
-          <em>I</em>
-        </button>
-        <button class="tb-btn" type="button" data-cmd="underline" data-i18n-title="ed.underline" title="Underline (Ctrl+U)">
-          <span style="text-decoration: underline">U</span>
-        </button>
-        <button class="tb-btn" type="button" data-cmd="strikeThrough" data-i18n-title="ed.strike" title="Strikethrough">
-          <span style="text-decoration: line-through">S</span>
-        </button>
-        <button class="tb-btn" type="button" data-cmd="superscript" data-i18n-title="ed.sup" title="Superscript">
-          <span>x<sup>2</sup></span>
-        </button>
-        <button class="tb-btn" type="button" data-cmd="subscript" data-i18n-title="ed.sub" title="Subscript">
-          <span>x<sub>2</sub></span>
-        </button>
-
-        <label class="swatch" data-i18n-title="ed.color" title="Text colour">
-          <span class="swatch-letter">A</span>
-          <span class="bar" id="textColorBar"></span>
-          <input type="color" id="textColor" value="#202124" aria-label="Text colour" />
-        </label>
-
-        <label class="swatch hi" data-i18n-title="ed.highlight" title="Highlight">
-          <span class="swatch-letter">🖍</span>
-          <span class="bar"></span>
-          <input type="color" id="highlightColor" value="#fbbc04" aria-label="Highlight colour" />
-        </label>
-
-        <button class="tb-btn" type="button" data-cmd="removeFormat" data-i18n-title="ed.clear" title="Clear formatting">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 7h12M10 7l-2 11M5 18h7M14 13l6 6M20 13l-6 6" />
-          </svg>
-        </button>
-        <button class="tb-btn" type="button" id="linkBtn" data-i18n-title="ed.link" title="Insert link">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M10 13a4 4 0 0 0 5.7 0l3-3A4 4 0 1 0 13 4.3l-1.4 1.4" />
-            <path d="M14 11a4 4 0 0 0-5.7 0l-3 3A4 4 0 1 0 11 19.7l1.4-1.4" />
-          </svg>
-        </button>
+      <div class="group">
+        <div class="g-label">Undo</div>
+        <div class="g-row">
+          <button class="rb" data-cmd="undo" title="Undo (Ctrl+Z)">↶<span>Undo</span></button>
+          <button class="rb" data-cmd="redo" title="Redo (Ctrl+Y)">↷<span>Redo</span></button>
+        </div>
       </div>
-
-      <div class="tb-row">
-        <button class="tb-btn" type="button" data-cmd="justifyLeft" data-i18n-title="ed.alignLeft" title="Align left">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 10h11M3 14h18M3 18h11" /></svg>
-        </button>
-        <button class="tb-btn" type="button" data-cmd="justifyCenter" data-i18n-title="ed.alignCenter" title="Align centre">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M6.5 10h11M3 14h18M6.5 18h11" /></svg>
-        </button>
-        <button class="tb-btn" type="button" data-cmd="justifyRight" data-i18n-title="ed.alignRight" title="Align right">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M10 10h11M3 14h18M10 18h11" /></svg>
-        </button>
-        <button class="tb-btn" type="button" data-cmd="justifyFull" data-i18n-title="ed.justify" title="Justify">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 10h18M3 14h18M3 18h18" /></svg>
-        </button>
-
-        <span class="divider" aria-hidden="true"></span>
-
-        <button class="tb-btn" type="button" data-cmd="insertUnorderedList" data-i18n-title="ed.bullets" title="Bulleted list">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="5" cy="7" r="1.4" fill="currentColor" stroke="none" />
-            <circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none" />
-            <circle cx="5" cy="17" r="1.4" fill="currentColor" stroke="none" />
-            <path d="M9 7h11M9 12h11M9 17h11" />
-          </svg>
-        </button>
-        <button class="tb-btn" type="button" data-cmd="insertOrderedList" data-i18n-title="ed.numbers" title="Numbered list">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M9 7h11M9 12h11M9 17h11M4 6h1v3M3.6 12.2h1.7L4 14h1.5" />
-          </svg>
-        </button>
-        <button class="tb-btn" type="button" data-cmd="outdent" data-i18n-title="ed.outdent" title="Decrease indent">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M10 6h11M10 10h11M10 14h11M10 18h11M3 10l4 3-4 3" />
-          </svg>
-        </button>
-        <button class="tb-btn" type="button" data-cmd="indent" data-i18n-title="ed.indent" title="Increase indent">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M10 6h11M10 10h11M10 14h11M10 18h11M3 10l4 3-4 3" />
-          </svg>
-        </button>
-
-        <span class="divider" aria-hidden="true"></span>
-
-        <select class="tb-select" id="spacing" data-i18n-title="ed.spacing" title="Line spacing" aria-label="Line spacing">
-          <option value="1">↕ 1.0</option>
-          <option value="1.15" selected>↕ 1.15</option>
-          <option value="1.5">↕ 1.5</option>
-          <option value="2">↕ 2.0</option>
-        </select>
-
-        <button class="tb-btn" type="button" data-cmd="formatBlock" data-value="blockquote" data-i18n-title="ed.quote" title="Quote">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 7h5v5c0 2.5-1.5 4-4 4M14 7h5v5c0 2.5-1.5 4-4 4" />
-          </svg>
-        </button>
-        <button class="tb-btn" type="button" id="hrBtn" data-i18n-title="ed.hr" title="Horizontal line">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 6h10M7 18h10" opacity=".55" /></svg>
-        </button>
+      <div class="group grow">
+        <div class="g-label">Font</div>
+        <div class="g-row">
+          <select id="fontFamily" class="sel" title="Font family">
+            <option value="Calibri">Calibri</option>
+            <option value="Arial">Arial</option>
+            <option value="Times New Roman">Times New Roman</option>
+            <option value="Georgia">Georgia</option>
+            <option value="Verdana">Verdana</option>
+            <option value="Courier New">Courier New</option>
+            <option value="Cambria">Cambria</option>
+            <option value="Mangal">Mangal (Hindi)</option>
+            <option value="Nirmala UI">Nirmala UI (Hindi)</option>
+            <option value="Kruti Dev 010">Kruti Dev 010</option>
+            <option value="Poppins">Poppins</option>
+          </select>
+          <select id="fontSize" class="sel size" title="Font size">
+            <option>8</option><option>9</option><option>10</option><option>11</option>
+            <option selected>12</option><option>14</option><option>16</option>
+            <option>18</option><option>20</option><option>24</option><option>28</option>
+            <option>32</option><option>36</option><option>48</option><option>72</option>
+          </select>
+          <button class="rb" id="btnGrowFont" title="Grow Font (Ctrl+])">A⁺</button>
+          <button class="rb" id="btnShrinkFont" title="Shrink Font (Ctrl+[)">A⁻</button>
+          <button class="rb" data-cmd="removeFormat" title="Clear formatting">⌫<span>Clear</span></button>
+        </div>
+        <div class="g-row">
+          <button class="rb fmt" data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button>
+          <button class="rb fmt" data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button>
+          <button class="rb fmt" data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button>
+          <button class="rb" id="btnUnderlineStyle" title="Underline style">U▾</button>
+          <button class="rb fmt" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+          <button class="rb" data-cmd="subscript" title="Subscript">x₂</button>
+          <button class="rb" data-cmd="superscript" title="Superscript">x²</button>
+          <button class="rb" id="btnTextEffects" title="Text Effects">A✦</button>
+          <label class="color-wrap" title="Text color">A<input type="color" id="foreColor" value="#111827" /></label>
+          <label class="color-wrap" title="Highlight color">▨<input type="color" id="hiliteColor" value="#fff59d" /></label>
+          <select id="caseSelect" class="sel" title="Change Case">
+            <option value="">Aa Case</option>
+            <option value="sentence">Sentence case</option>
+            <option value="lower">lowercase</option>
+            <option value="upper">UPPERCASE</option>
+            <option value="capitalize">Capitalize Each Word</option>
+            <option value="toggle">tOGGLE cASE</option>
+          </select>
+        </div>
+      </div>
+      <div class="group grow">
+        <div class="g-label">Paragraph</div>
+        <div class="g-row">
+          <select id="styleSelect" class="sel" title="Style">
+            <option value="P">Normal</option>
+            <option value="H1">Heading 1</option>
+            <option value="H2">Heading 2</option>
+            <option value="H3">Heading 3</option>
+            <option value="H4">Heading 4</option>
+            <option value="BLOCKQUOTE">Quote</option>
+          </select>
+          <button class="rb" data-cmd="insertUnorderedList" title="Bullets">•<span>List</span></button>
+          <button class="rb" data-cmd="insertOrderedList" title="Numbering">1.<span>Number</span></button>
+          <button class="rb" id="btnMultilevel" title="Multilevel list">1.1<span>Multi</span></button>
+          <button class="rb" data-cmd="outdent" title="Decrease indent">⇤</button>
+          <button class="rb" data-cmd="indent" title="Increase indent">⇥</button>
+        </div>
+        <div class="g-row">
+          <select id="lineSpacing" class="sel size" title="Line spacing">
+            <option value="1">1.0</option>
+            <option value="1.15">1.15</option>
+            <option value="1.5">1.5</option>
+            <option value="2">2.0</option>
+            <option value="2.5">2.5</option>
+            <option value="3">3.0</option>
+          </select>
+          <select id="spaceBefore" class="sel size" title="Space before paragraph">
+            <option value="0">0 pt</option>
+            <option value="6">6 pt</option>
+            <option value="8">8 pt</option>
+            <option value="12">12 pt</option>
+            <option value="18">18 pt</option>
+            <option value="24">24 pt</option>
+          </select>
+          <select id="spaceAfter" class="sel size" title="Space after paragraph">
+            <option value="0">0 pt</option>
+            <option value="6">6 pt</option>
+            <option value="8">8 pt</option>
+            <option value="12">12 pt</option>
+            <option value="18">18 pt</option>
+            <option value="24">24 pt</option>
+          </select>
+          <button class="rb" data-cmd="justifyLeft" title="Align left">⬅</button>
+          <button class="rb" data-cmd="justifyCenter" title="Center">↔</button>
+          <button class="rb" data-cmd="justifyRight" title="Align right">➡</button>
+          <button class="rb" data-cmd="justifyFull" title="Justify">≡</button>
+          <label class="color-wrap" title="Paragraph shading">▦<input type="color" id="shadeColor" value="#fff3bf" /></label>
+          <button class="rb" id="btnBorders" title="Paragraph borders">▭<span>Border</span></button>
+          <button class="rb" id="btnSort" title="Sort selected paragraphs (A–Z)">A↓<span>Sort</span></button>
+          <button class="rb" id="btnShowMarks" title="Show/hide paragraph marks">¶</button>
+        </div>
+      </div>
+      <div class="group styles-group">
+        <div class="g-label">Styles</div>
+        <div class="g-row style-gallery">
+          <button class="style-chip" data-style="Title">Title</button>
+          <button class="style-chip" data-style="Subtitle">Subtitle</button>
+          <button class="style-chip" data-style="Heading 1">Heading 1</button>
+          <button class="style-chip" data-style="Heading 2">Heading 2</button>
+          <button class="style-chip" data-style="Quote">Quote</button>
+          <button class="style-chip" data-style="Intense Quote">Intense Quote</button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Editing</div>
+        <div class="g-row">
+          <button class="rb" id="btnFind" title="Find (Ctrl+F)">🔍<span>Find</span></button>
+          <button class="rb" id="btnReplace" title="Replace (Ctrl+H)">⇄<span>Replace</span></button>
+          <button class="rb" data-cmd="selectAll" title="Select all">▭<span>All</span></button>
+        </div>
       </div>
     </div>
 
-    <main class="workspace" id="workspace">
-      <div class="ruler" aria-hidden="true"></div>
-      <div class="page-wrap">
-        <div
-          class="page"
-          id="doc"
-          contenteditable="true"
-          role="textbox"
-          aria-multiline="true"
-          aria-label="Document text"
-          spellcheck="true"
-          data-placeholder="Start typing…"
-        ></div>
+    <!-- INSERT -->
+    <div class="panel" data-panel="insert">
+      <div class="group">
+        <div class="g-label">Pages</div>
+        <div class="g-row">
+          <button class="rb big" id="btnCover" title="Insert cover page">📄<span>Cover Page</span></button>
+          <button class="rb big" id="btnBlankPage" title="Insert blank page">▢<span>Blank Page</span></button>
+          <button class="rb big" id="btnPageBreak" title="Insert page break">⤓<span>Page Break</span></button>
+        </div>
       </div>
-    </main>
+      <div class="group">
+        <div class="g-label">Tables</div>
+        <div class="g-row">
+          <button class="rb big" id="btnTable" title="Insert table">▦<span>Table…</span></button>
+          <select id="tableTheme" class="sel" title="Table style">
+            <option value="doc-table-grid">Grid</option>
+            <option value="doc-table-shaded">Shaded header</option>
+            <option value="doc-table-banded">Banded rows</option>
+            <option value="doc-table-plain">Plain</option>
+          </select>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Illustrations</div>
+        <div class="g-row">
+          <button class="rb big" id="btnImage" title="Insert picture">🖼<span>Pictures</span></button>
+          <button class="rb big" id="btnShapes" title="Insert shape">◇<span>Shapes</span></button>
+          <button class="rb big" id="btnIcons" title="Insert icon/symbol">★<span>Icons</span></button>
+          <button class="rb big" id="btnChart" title="Insert chart">📊<span>Chart</span></button>
+          <button class="rb big" id="btnSmartArt" title="Insert SmartArt-style diagram">▤<span>SmartArt</span></button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Links</div>
+        <div class="g-row">
+          <button class="rb big" id="btnLink" title="Insert hyperlink">🔗<span>Link…</span></button>
+          <button class="rb big" id="btnBookmark" title="Insert bookmark">🔖<span>Bookmark</span></button>
+          <button class="rb big" id="btnCrossRef" title="Insert cross-reference">↪<span>Cross-ref</span></button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Header &amp; Footer</div>
+        <div class="g-row">
+          <button class="rb big" id="btnHeader" title="Insert header">H<sub>1</sub><span>Header</span></button>
+          <button class="rb big" id="btnFooter" title="Insert footer">F<sub>1</sub><span>Footer</span></button>
+          <button class="rb big" id="btnPageNumber" title="Insert page number">#<span>Page No.</span></button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Text</div>
+        <div class="g-row">
+          <button class="rb big" id="btnTextBox" title="Insert text box">▭<span>Text Box</span></button>
+          <button class="rb big" id="btnQuickParts" title="Insert quick part / field">🧩<span>Quick Parts</span></button>
+          <button class="rb big" id="btnWordArt" title="Insert WordArt">A<sup>✦</sup><span>WordArt</span></button>
+          <button class="rb big" id="btnDropCap" title="Drop cap">D<sup>▾</sup><span>Drop Cap</span></button>
+          <button class="rb big" id="btnSignature" title="Insert signature line">✒<span>Signature</span></button>
+          <button class="rb big" id="btnDate" title="Insert date &amp; time">📅<span>Date &amp; Time</span></button>
+          <button class="rb big" id="btnEquation" title="Insert equation">∑<span>Equation</span></button>
+          <button class="rb big" id="btnSymbol" title="Insert symbol">Ω<span>Symbol…</span></button>
+          <button class="rb big" id="btnHR" title="Insert horizontal line">─<span>Line</span></button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Comments</div>
+        <div class="g-row">
+          <button class="rb big" id="btnInsertComment" title="Add comment">💬<span>Comment</span></button>
+        </div>
+      </div>
+    </div>
 
-    <footer class="statusbar">
-      <span id="wordCount">0 words</span>
-      <span id="charCount">0 characters</span>
-      <span class="spacer"></span>
-      <span class="hint">
-        <kbd>Ctrl</kbd>+<kbd>B</kbd> bold · <kbd>Ctrl</kbd>+<kbd>S</kbd> save ·
-        <kbd>Ctrl</kbd>+<kbd>P</kbd> print
-      </span>
-    </footer>
+    <!-- DRAW -->
+    <div class="panel" data-panel="draw">
+      <div class="group">
+        <div class="g-label">Drawing</div>
+        <div class="g-row">
+          <button class="rb big" id="btnDrawPad" title="Drawing pad — pen/highlighter se drawing banao">✏<span>Draw Pad</span></button>
+          <button class="rb big" id="btnHighlighter" title="Highlight selected text">🖍<span>Highlighter</span></button>
+          <button class="rb big" id="btnClearInk" title="Remove inserted drawings">🧽<span>Clear Ink</span></button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Ink</div>
+        <div class="g-row">
+          <label class="color-wrap" title="Ink color">🖊<input type="color" id="inkColor" value="#1b6ec2" /></label>
+          <select id="inkSize" class="sel size" title="Pen thickness">
+            <option value="2">2 px</option>
+            <option value="4" selected>4 px</option>
+            <option value="8">8 px</option>
+            <option value="14">14 px</option>
+            <option value="24">24 px</option>
+          </select>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Shapes</div>
+        <div class="g-row shape-quick">
+          <button class="shape-chip" data-shape="rect" title="Rectangle">▭</button>
+          <button class="shape-chip" data-shape="round" title="Rounded rectangle">▢</button>
+          <button class="shape-chip" data-shape="circle" title="Circle">○</button>
+          <button class="shape-chip" data-shape="triangle" title="Triangle">△</button>
+          <button class="shape-chip" data-shape="arrow" title="Arrow">➜</button>
+          <button class="shape-chip" data-shape="star" title="Star">★</button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Arrange</div>
+        <div class="g-row">
+          <button class="rb" id="btnBringFront" title="Bring to front">⇧<span>Front</span></button>
+          <button class="rb" id="btnSendBack" title="Send to back">⇩<span>Back</span></button>
+        </div>
+      </div>
+    </div>
 
-    <input type="file" id="fileInput" accept=".txt,.html,.htm,text/plain,text/html" hidden />
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <!-- DESIGN -->
+    <div class="panel" data-panel="design">
+      <div class="group">
+        <div class="g-label">Themes</div>
+        <div class="g-row">
+          <select id="themeSelect" class="sel" title="Document theme">
+            <option value="office">Office</option>
+            <option value="facet">Facet</option>
+            <option value="ion">Ion</option>
+            <option value="retrospect">Retrospect</option>
+            <option value="simple">Simple</option>
+            <option value="organic">Organic</option>
+          </select>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Document Formatting</div>
+        <div class="g-row">
+          <select id="docFontSet" class="sel" title="Document fonts">
+            <option value="">Fonts: Theme</option>
+            <option value="Calibri">Calibri</option>
+            <option value="Arial">Arial</option>
+            <option value="Georgia">Georgia</option>
+            <option value="Times New Roman">Times New Roman</option>
+            <option value="Cambria">Cambria</option>
+            <option value="Verdana">Verdana</option>
+          </select>
+          <select id="docSpacing" class="sel" title="Paragraph spacing">
+            <option value="">Spacing: Theme</option>
+            <option value="compact">Compact</option>
+            <option value="normal">Normal</option>
+            <option value="relaxed">Relaxed</option>
+          </select>
+          <label class="color-wrap" title="Page color">▤<input type="color" id="pageColor" value="#ffffff" /></label>
+          <button class="rb" id="resetPageColor" title="Reset page color">Reset</button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Page Background</div>
+        <div class="g-row">
+          <button class="rb big" id="btnWatermark" title="Insert watermark">💧<span>Watermark</span></button>
+          <button class="rb big" id="btnPageBorders" title="Page borders">▣<span>Page Borders</span></button>
+          <button class="rb big" id="btnRemoveBg" title="Remove watermark and border">🚫<span>Remove</span></button>
+        </div>
+      </div>
+    </div>
 
-    <script>
-      (function () {
-        "use strict";
+    <!-- LAYOUT -->
+    <div class="panel" data-panel="layout">
+      <div class="group">
+        <div class="g-label">Page Setup</div>
+        <div class="g-row">
+          <select id="pageSize" class="sel" title="Page size">
+            <option value="a4">A4</option>
+            <option value="letter">Letter</option>
+            <option value="legal">Legal</option>
+            <option value="a5">A5</option>
+          </select>
+          <select id="orientation" class="sel" title="Orientation">
+            <option value="portrait">Portrait</option>
+            <option value="landscape">Landscape</option>
+          </select>
+          <select id="margins" class="sel" title="Margins">
+            <option value="normal">Normal margins</option>
+            <option value="narrow">Narrow</option>
+            <option value="wide">Wide</option>
+          </select>
+          <button class="rb" id="btnPageSetup" title="Custom margins…">⚙<span>Setup</span></button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Columns</div>
+        <div class="g-row">
+          <select id="columns" class="sel" title="Columns">
+            <option value="1">One</option>
+            <option value="2">Two</option>
+            <option value="3">Three</option>
+            <option value="left">Left (narrow)</option>
+            <option value="right">Right (narrow)</option>
+          </select>
+          <button class="rb" id="btnColumnBreak" title="Insert column break">⏎<span>Col Break</span></button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Breaks &amp; Lines</div>
+        <div class="g-row">
+          <button class="rb" id="btnPageBreakLayout" title="Insert page break">⤓<span>Page</span></button>
+          <button class="rb" id="btnSectionBreak" title="Insert section break">✂<span>Section</span></button>
+          <button class="rb" id="btnLineNumbers" title="Toggle line numbers">#<span>Line Nos.</span></button>
+          <button class="rb" id="btnHyphenation" title="Toggle automatic hyphenation">‐<span>Hyphen</span></button>
+        </div>
+      </div>
+      <div class="group grow">
+        <div class="g-label">Paragraph</div>
+        <div class="g-row">
+          <label class="mini-field">Left <input type="number" id="indentLeft" min="0" max="300" step="4" value="0" /></label>
+          <label class="mini-field">Right <input type="number" id="indentRight" min="0" max="300" step="4" value="0" /></label>
+          <label class="mini-field">Before <input type="number" id="spaceBeforeLayout" min="0" max="80" step="2" value="0" /></label>
+          <label class="mini-field">After <input type="number" id="spaceAfterLayout" min="0" max="80" step="2" value="0" /></label>
+          <select id="lineSpacingLayout" class="sel size" title="Line spacing">
+            <option value="1">1.0</option>
+            <option value="1.15">1.15</option>
+            <option value="1.5">1.5</option>
+            <option value="2">2.0</option>
+            <option value="2.5">2.5</option>
+            <option value="3">3.0</option>
+          </select>
+          <button class="rb" id="btnParagraphDialog" title="Paragraph settings">⚙<span>Paragraph</span></button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Table</div>
+        <div class="g-row">
+          <button class="rb" id="btnRowAbove" title="Insert row above">⤒<span>Row +</span></button>
+          <button class="rb" id="btnRowBelow" title="Insert row below">⤓<span>Row +</span></button>
+          <button class="rb" id="btnColLeft" title="Insert column left">⇤<span>Col +</span></button>
+          <button class="rb" id="btnColRight" title="Insert column right">⇥<span>Col +</span></button>
+          <button class="rb" id="btnDelRow" title="Delete row">−<span>Row</span></button>
+          <button class="rb" id="btnDelCol" title="Delete column">−<span>Col</span></button>
+          <button class="rb" id="btnDelTable" title="Delete table">🗑<span>Table</span></button>
+          <button class="rb" id="btnMergeCells" title="Merge selected cells">⇱⇲<span>Merge</span></button>
+          <button class="rb" id="btnSplitCell" title="Split merged cell">⇲⇱<span>Split</span></button>
+          <button class="rb" id="btnSplitTable" title="Split table at current row (table break)">⤓<span>Split Table</span></button>
+          <button class="rb" id="btnTableProps" title="Table properties (borders, shading, width)">▦<span>Properties</span></button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Arrange</div>
+        <div class="g-row">
+          <button class="rb" id="btnBringFront2" title="Bring image to front">⇧<span>Front</span></button>
+          <button class="rb" id="btnSendBack2" title="Send image to back">⇩<span>Back</span></button>
+          <button class="rb" id="btnImageFormat" title="Image formatting">🖼<span>Format</span></button>
+        </div>
+      </div>
+    </div>
 
-        var STORE_KEY = "oot:docs-editor:v1";
-        var LANG_KEY = "oot:editor-lang";
+    <!-- REFERENCES -->
+    <div class="panel" data-panel="references">
+      <div class="group">
+        <div class="g-label">Table of Contents</div>
+        <div class="g-row">
+          <button class="rb big" id="btnTOC" title="Insert table of contents">☰<span>Table of Contents</span></button>
+          <button class="rb" id="btnUpdateTOC" title="Update table of contents">⟳<span>Update</span></button>
+          <button class="rb" id="btnRemoveTOC" title="Remove table of contents">✕<span>Remove</span></button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Footnotes</div>
+        <div class="g-row">
+          <button class="rb big" id="btnFootnote" title="Insert footnote">1<sup>a</sup><span>Footnote</span></button>
+          <button class="rb big" id="btnEndnote" title="Insert endnote">i<sup>a</sup><span>Endnote</span></button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Citations &amp; Bibliography</div>
+        <div class="g-row">
+          <button class="rb big" id="btnCitation" title="Insert citation">❝<span>Citation</span></button>
+          <button class="rb big" id="btnBibliography" title="Insert bibliography">📚<span>Bibliography</span></button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Captions</div>
+        <div class="g-row">
+          <button class="rb big" id="btnCaption" title="Insert caption">🏷<span>Caption</span></button>
+          <button class="rb big" id="btnTableOfFigures" title="Insert table of figures">🗂<span>Table of Figures</span></button>
+          <button class="rb big" id="btnCrossRef2" title="Insert cross-reference">↪<span>Cross-ref</span></button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Index</div>
+        <div class="g-row">
+          <button class="rb big" id="btnMarkIndex" title="Mark selected text as index entry">🔖<span>Mark Entry</span></button>
+          <button class="rb big" id="btnInsertIndex" title="Insert index">📑<span>Insert Index</span></button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Update</div>
+        <div class="g-row">
+          <button class="rb big" id="btnUpdateFields" title="Update all fields">⟳<span>Update Fields</span></button>
+        </div>
+      </div>
+    </div>
 
-        var DICT = {
-          en: {
-            "ed.back": "All tools",
-            "ed.backTitle": "Back to all tools",
-            "ed.untitled": "Untitled document",
-            "ed.new": "New",
-            "ed.open": "Open",
-            "ed.openTitle": "Open a .txt or .html file",
-            "ed.print": "Print",
-            "ed.download": "Download",
-            "ed.saved": "Saved in this browser",
-            "ed.saving": "Saving…",
-            "ed.savedToast": "Saved",
-            "ed.words": "{n} words",
-            "ed.chars": "{n} characters",
-            "ed.placeholder": "Start typing…",
-            "ed.undo": "Undo (Ctrl+Z)",
-            "ed.redo": "Redo (Ctrl+Y)",
-            "ed.bold": "Bold (Ctrl+B)",
-            "ed.italic": "Italic (Ctrl+I)",
-            "ed.underline": "Underline (Ctrl+U)",
-            "ed.strike": "Strikethrough",
-            "ed.sup": "Superscript",
-            "ed.sub": "Subscript",
-            "ed.color": "Text colour",
-            "ed.highlight": "Highlight",
-            "ed.clear": "Clear formatting",
-            "ed.link": "Insert link",
-            "ed.alignLeft": "Align left",
-            "ed.alignCenter": "Align centre",
-            "ed.alignRight": "Align right",
-            "ed.justify": "Justify",
-            "ed.bullets": "Bulleted list",
-            "ed.numbers": "Numbered list",
-            "ed.outdent": "Decrease indent",
-            "ed.indent": "Increase indent",
-            "ed.font": "Font",
-            "ed.size": "Font size",
-            "ed.spacing": "Line spacing",
-            "ed.quote": "Quote",
-            "ed.hr": "Horizontal line",
-            "ed.exportDoc": "Word document",
-            "ed.exportHtml": "Web page",
-            "ed.exportTxt": "Plain text",
-            "ed.linkPrompt": "Link URL (https://…)",
-            "ed.imported": "File opened",
-            "ed.emptyExport": "Nothing to download yet.",
-            "ed.confirmNew": "Start a new document? Current text will be cleared.",
-            "ed.importError": "Could not open this file.",
-          },
-          hi: {
-            "ed.back": "सभी टूल्स",
-            "ed.backTitle": "सभी टूल्स पर वापस जाएँ",
-            "ed.untitled": "बिना नाम का दस्तावेज़",
-            "ed.new": "नया",
-            "ed.open": "खोलें",
-            "ed.openTitle": ".txt या .html फ़ाइल खोलें",
-            "ed.print": "प्रिंट",
-            "ed.download": "डाउनलोड",
-            "ed.saved": "इसी ब्राउज़र में सेव",
-            "ed.saving": "सेव हो रहा है…",
-            "ed.savedToast": "सेव हो गया",
-            "ed.words": "{n} शब्द",
-            "ed.chars": "{n} अक्षर",
-            "ed.placeholder": "टाइप करना शुरू करें…",
-            "ed.undo": "अनडू (Ctrl+Z)",
-            "ed.redo": "रीडू (Ctrl+Y)",
-            "ed.bold": "बोल्ड (Ctrl+B)",
-            "ed.italic": "इटैलिक (Ctrl+I)",
-            "ed.underline": "अंडरलाइन (Ctrl+U)",
-            "ed.strike": "स्ट्राइकथ्रू",
-            "ed.sup": "सुपरस्क्रिप्ट",
-            "ed.sub": "सबस्क्रिप्ट",
-            "ed.color": "टेक्स्ट रंग",
-            "ed.highlight": "हाइलाइट",
-            "ed.clear": "फ़ॉर्मेटिंग हटाएँ",
-            "ed.link": "लिंक जोड़ें",
-            "ed.alignLeft": "बाएँ संरेखित",
-            "ed.alignCenter": "बीच में संरेखित",
-            "ed.alignRight": "दाएँ संरेखित",
-            "ed.justify": "दोनों ओर बराबर",
-            "ed.bullets": "बुलेट सूची",
-            "ed.numbers": "नंबर सूची",
-            "ed.outdent": "इंडेंट कम करें",
-            "ed.indent": "इंडेंट बढ़ाएँ",
-            "ed.font": "फ़ॉन्ट",
-            "ed.size": "फ़ॉन्ट साइज़",
-            "ed.spacing": "लाइन स्पेसिंग",
-            "ed.quote": "कोट",
-            "ed.hr": "क्षैतिज रेखा",
-            "ed.exportDoc": "वर्ड दस्तावेज़",
-            "ed.exportHtml": "वेब पेज",
-            "ed.exportTxt": "सादा टेक्स्ट",
-            "ed.linkPrompt": "लिंक URL (https://…)",
-            "ed.imported": "फ़ाइल खुल गई",
-            "ed.emptyExport": "डाउनलोड के लिए अभी कुछ नहीं है।",
-            "ed.confirmNew": "नया दस्तावेज़ शुरू करें? मौजूदा टेक्स्ट हट जाएगा।",
-            "ed.importError": "यह फ़ाइल नहीं खुल सकी।",
-          },
-        };
+    <!-- MAILINGS -->
+    <div class="panel" data-panel="mailings">
+      <div class="group">
+        <div class="g-label">Create</div>
+        <div class="g-row">
+          <button class="rb big" id="btnEnvelope" title="Envelopes">✉<span>Envelopes</span></button>
+          <button class="rb big" id="btnLabels" title="Labels">🏷<span>Labels</span></button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Start Mail Merge</div>
+        <div class="g-row">
+          <select id="mergeType" class="sel" title="Mail merge type">
+            <option value="letters">Letters</option>
+            <option value="envelopes">Envelopes</option>
+            <option value="labels">Labels</option>
+          </select>
+          <button class="rb big" id="btnEditRecipients" title="Edit recipient list">👥<span>Recipients</span></button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Write &amp; Insert Fields</div>
+        <div class="g-row">
+          <button class="rb big" id="btnMergeField" title="Insert merge field">«»<span>Merge Field</span></button>
+          <button class="rb" id="btnHighlightMerge" title="Highlight merge fields">🖍<span>Highlight</span></button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Preview Results</div>
+        <div class="g-row">
+          <button class="rb big" id="btnPreviewMerge" title="Preview merged document">👁<span>Preview</span></button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Finish</div>
+        <div class="g-row">
+          <button class="rb big" id="btnFinishMerge" title="Finish &amp; merge to document">✔<span>Finish &amp; Merge</span></button>
+        </div>
+      </div>
+    </div>
 
-        var docEl = document.getElementById("doc");
-        var titleEl = document.getElementById("docTitle");
-        var saveStateEl = document.getElementById("saveState");
-        var wordCountEl = document.getElementById("wordCount");
-        var charCountEl = document.getElementById("charCount");
-        var toastEl = document.getElementById("toast");
-        var fileInput = document.getElementById("fileInput");
-        var toolbar = document.getElementById("toolbar");
-        var workspace = document.getElementById("workspace");
-        var downloadMenu = document.getElementById("downloadMenu");
+    <!-- REVIEW -->
+    <div class="panel" data-panel="review">
+      <div class="group">
+        <div class="g-label">Proofing</div>
+        <div class="g-row">
+          <button class="rb big" id="btnSpell">✓<span>Spell Check: On</span></button>
+          <button class="rb big" id="btnCount">Σ<span>Word Count</span></button>
+          <button class="rb big" id="btnThesaurus" title="Thesaurus">📖<span>Thesaurus</span></button>
+          <button class="rb big" id="btnReadAloud" title="Read aloud">🔊<span>Read Aloud</span></button>
+          <button class="rb big" id="btnTranslate" title="Translate text">🌐<span>Translate</span></button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Language</div>
+        <div class="g-row">
+          <select id="langSelect" class="sel">
+            <option>Hindi (India)</option>
+            <option selected>English (India)</option>
+            <option>English (US)</option>
+            <option>Hinglish</option>
+          </select>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Comments</div>
+        <div class="g-row">
+          <button class="rb big" id="btnComment">💬<span>New Comment</span></button>
+          <button class="rb big" id="btnClearComments">🗑<span>Delete All</span></button>
+          <button class="rb" id="btnShowComments" title="Show/hide comments">👁<span>Show</span></button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Tracking</div>
+        <div class="g-row">
+          <button class="rb big" id="btnTrack" title="Track changes">✎<span>Track Changes</span></button>
+          <button class="rb" id="btnAcceptChanges" title="Accept all tracked changes">✔<span>Accept</span></button>
+          <button class="rb" id="btnRejectChanges" title="Reject all tracked changes">✕<span>Reject</span></button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Changes</div>
+        <div class="g-row">
+          <button class="rb big" id="btnCompare" title="Compare two texts">⇄<span>Compare</span></button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Protect</div>
+        <div class="g-row">
+          <button class="rb big" id="btnProtect" title="Restrict editing">🔒<span>Restrict Editing</span></button>
+          <button class="rb big" id="btnMarkFinal" title="Mark document as final">🏁<span>Mark as Final</span></button>
+        </div>
+      </div>
+      <div class="group grow">
+        <div class="g-label">Document Stats</div>
+        <div class="stats">
+          <div><b id="stWords">0</b><span>Words</span></div>
+          <div><b id="stChars">0</b><span>Characters</span></div>
+          <div><b id="stParas">0</b><span>Paragraphs</span></div>
+          <div><b id="stPages">1</b><span>Pages</span></div>
+        </div>
+      </div>
+    </div>
 
-        var lang = "en";
-        var saveTimer = null;
-        var savedRange = null;
+    <!-- VIEW -->
+    <div class="panel" data-panel="view">
+      <div class="group">
+        <div class="g-label">Views</div>
+        <div class="g-row">
+          <button class="rb big" id="btnPrintLayout" title="Print layout">📄<span>Print Layout</span></button>
+          <button class="rb big" id="btnWebLayout" title="Web layout">🌐<span>Web Layout</span></button>
+          <button class="rb big" id="btnReadMode" title="Read mode">📖<span>Read Mode</span></button>
+          <button class="rb big" id="toggleFocus" title="Focus mode">◐<span>Focus</span></button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Show</div>
+        <div class="g-row">
+          <button class="rb" id="btnRuler" title="Toggle ruler">📏<span>Ruler</span></button>
+          <button class="rb" id="btnGridlines" title="Toggle gridlines">▦<span>Gridlines</span></button>
+          <button class="rb" id="btnNavPane" title="Navigation pane">☰<span>Navigation</span></button>
+          <button class="rb" id="btnViewMarks" title="Show formatting marks">¶<span>Marks</span></button>
+          <button class="rb" id="toggleDark" title="Dark UI">🌙<span>Dark</span></button>
+        </div>
+      </div>
+      <div class="group grow">
+        <div class="g-label">Zoom</div>
+        <div class="g-row">
+          <input type="range" id="zoomRange" min="50" max="200" step="5" value="100" />
+          <span class="zoom-val" id="zoomVal">100%</span>
+          <button class="rb" id="zoomReset">100%</button>
+          <button class="rb" id="btnPageWidth" title="Fit page width">↔<span>Page Width</span></button>
+        </div>
+      </div>
+    </div>
 
-        function t(key, vars) {
-          var table = DICT[lang] || DICT.en;
-          var text = table[key] != null ? table[key] : DICT.en[key];
-          if (text == null) text = key;
-          if (vars) {
-            Object.keys(vars).forEach(function (name) {
-              text = text.split("{" + name + "}").join(String(vars[name]));
-            });
-          }
-          return text;
-        }
+    <!-- HELP -->
+    <div class="panel" data-panel="help">
+      <div class="group">
+        <div class="g-label">Help</div>
+        <div class="g-row">
+          <button class="rb big" id="btnHelp" title="Open help">❓<span>Help</span></button>
+          <button class="rb big" id="btnShortcuts" title="Keyboard shortcuts">⌨<span>Shortcuts</span></button>
+          <button class="rb big" id="btnAbout" title="About">ℹ<span>About</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
 
-        function escapeHtml(value) {
-          return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
-            return {
-              "&": "&amp;",
-              "<": "&lt;",
-              ">": "&gt;",
-              '"': "&quot;",
-              "'": "&#39;",
-            }[ch];
-          });
-        }
+  <!-- ===== Editor view ===== -->
+  <main id="editorView">
+    <aside id="navPane" class="hidden">
+      <header><span>Navigation</span><button id="navClose" title="Close navigation">✕</button></header>
+      <div id="navList"></div>
+    </aside>
+    <div id="workspace">
+      <div id="rulerRow">
+        <button id="rulerTabSel" type="button" title="Left Tab"><span id="rulerTabSelGlyph">L</span></button>
+        <div id="ruler"><div class="ruler-inner" id="rulerInner">
+          <div class="ruler-margin left" id="rulerMarginLeft"></div>
+          <div class="ruler-margin right" id="rulerMarginRight"></div>
+          <div class="ruler-ticks" id="rulerTicks"></div>
+          <div class="ruler-tabstops" id="rulerTabStops"></div>
+          <div class="ruler-tcols" id="rulerTableCols"></div>
+          <div class="ruler-mhandle left" id="rulerMLeft" title="Left Margin"></div>
+          <div class="ruler-mhandle right" id="rulerMRight" title="Right Margin"></div>
+          <div class="ruler-indent first" id="rulerFirst" title="First Line Indent"></div>
+          <div class="ruler-indent left" id="rulerLeft" title="Hanging Indent"></div>
+          <div class="ruler-indent both" id="rulerBoth" title="Left Indent — moves first line too"></div>
+          <div class="ruler-indent right" id="rulerRight" title="Right Indent"></div>
+        </div></div>
+      </div>
+      <div id="pageWrap">
+        <div id="rulerV"><div class="ruler-v-inner" id="rulerVInner">
+          <div class="rv-handle top" id="rulerVTopHandle" title="Top margin — drag"></div>
+          <div class="rv-handle bottom" id="rulerVBottomHandle" title="Bottom margin — drag"></div>
+          <div class="rv-ticks" id="rulerVTicks"></div>
+        </div></div>
+        <div id="pageBgs" aria-hidden="true"></div>
+        <div id="pageMeta">A4 · Portrait</div>
+        <div id="doc" contenteditable="true" spellcheck="true"></div>
+        <div id="tableMoveHandle" class="table-handle hidden" title="Table move — drag">✥</div>
+        <div id="tableResizeHandle" class="table-handle hidden" title="Table resize — drag"></div>
+      </div>
+    </div>
+  </main>
+  <button id="readExit" class="hidden">✕ Close Read Mode</button>
 
-        function toast(message) {
-          toastEl.textContent = message;
-          toastEl.classList.add("show");
-          clearTimeout(toast._timer);
-          toast._timer = setTimeout(function () {
-            toastEl.classList.remove("show");
-          }, 2400);
-        }
+  <!-- ===== Status bar ===== -->
+  <footer id="statusbar">
+    <span class="sb-item" id="sbPage">Page 1</span>
+    <span class="sb-sep"></span>
+    <span class="sb-item" id="sbWords">Words: 0</span>
+    <span class="sb-item" id="sbChars">Chars: 0</span>
+    <span class="sb-sep"></span>
+    <span class="sb-item" id="sbLang">English (India)</span>
+    <span class="sb-spacer"></span>
+    <span class="sb-item" id="sbMsg"></span>
+    <span class="sb-item zoom" id="sbZoom">100%</span>
+    <span class="sb-item" id="sbSaved">Saved</span>
+  </footer>
+</div>
 
-        /* ---------------- Language ---------------- */
+<!-- ===== Modals ===== -->
+<div class="modal-mask hidden" id="modalMask">
+  <div class="modal" id="modalBox">
+    <header><h3 id="modalTitle">Dialog</h3><button class="modal-x" id="modalClose">✕</button></header>
+    <div class="modal-body" id="modalBody"></div>
+    <footer id="modalFoot"></footer>
+  </div>
+</div>
 
-        function applyLang() {
-          document.documentElement.lang = lang;
-
-          Array.prototype.forEach.call(document.querySelectorAll("[data-i18n]"), function (el) {
-            el.textContent = t(el.getAttribute("data-i18n"));
-          });
-          Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-title]"), function (el) {
-            el.setAttribute("title", t(el.getAttribute("data-i18n-title")));
-          });
-          Array.prototype.forEach.call(
-            document.querySelectorAll("[data-i18n-placeholder]"),
-            function (el) {
-              el.setAttribute("placeholder", t(el.getAttribute("data-i18n-placeholder")));
-            },
-          );
-
-          docEl.setAttribute("data-placeholder", t("ed.placeholder"));
-          document.getElementById("langLabel").textContent = lang === "hi" ? "English" : "हिंदी";
-          updateCounts();
-          if (saveStateEl.dataset.mode !== "saving") saveStateEl.textContent = t("ed.saved");
-        }
-
-        function toggleLang() {
-          lang = lang === "hi" ? "en" : "hi";
-          try {
-            localStorage.setItem(LANG_KEY, lang);
-          } catch (err) {
-            /* ignore */
-          }
-          applyLang();
-        }
-
-        /* ---------------- Save / restore ---------------- */
-
-        function setSaveState(mode) {
-          saveStateEl.dataset.mode = mode;
-          saveStateEl.textContent = mode === "saving" ? t("ed.saving") : t("ed.saved");
-        }
-
-        function persist() {
-          try {
-            localStorage.setItem(
-              STORE_KEY,
-              JSON.stringify({
-                title: titleEl.value,
-                html: docEl.innerHTML,
-                updatedAt: Date.now(),
-              }),
-            );
-            setSaveState("saved");
-          } catch (err) {
-            setSaveState("saved");
-          }
-        }
-
-        function scheduleSave() {
-          setSaveState("saving");
-          clearTimeout(saveTimer);
-          saveTimer = setTimeout(persist, 450);
-        }
-
-        function restore() {
-          try {
-            var raw = localStorage.getItem(STORE_KEY);
-            if (!raw) return;
-            var data = JSON.parse(raw);
-            if (data && typeof data.html === "string") docEl.innerHTML = data.html;
-            if (data && typeof data.title === "string") titleEl.value = data.title;
-          } catch (err) {
-            /* ignore corrupt data */
-          }
-        }
-
-        function updateDocTitle() {
-          var name = titleEl.value.trim() || t("ed.untitled");
-          document.title = name + " — Docs Editor";
-        }
-
-        function updateCounts() {
-          var text = (docEl.innerText || "").replace(/\u00a0/g, " ").trim();
-          var words = text ? text.split(/\s+/).filter(Boolean).length : 0;
-          var chars = text.length;
-          wordCountEl.textContent = t("ed.words", { n: words });
-          charCountEl.textContent = t("ed.chars", { n: chars });
-          docEl.classList.toggle("is-empty", text.length === 0);
-        }
-
-        /* ---------------- Selection helpers ---------------- */
-
-        function saveSelection() {
-          var sel = window.getSelection();
-          if (!sel || !sel.rangeCount) return;
-          var range = sel.getRangeAt(0);
-          if (docEl.contains(range.commonAncestorContainer)) {
-            savedRange = range.cloneRange();
-          }
-        }
-
-        function restoreSelection() {
-          docEl.focus();
-          if (!savedRange) return;
-          var sel = window.getSelection();
-          sel.removeAllRanges();
-          sel.addRange(savedRange);
-        }
-
-        function exec(command, value) {
-          restoreSelection();
-          try {
-            document.execCommand("styleWithCSS", false, true);
-            document.execCommand(command, false, value == null ? null : value);
-          } catch (err) {
-            /* ignore */
-          }
-          saveSelection();
-          updateToolbarState();
-          updateCounts();
-          scheduleSave();
-        }
-
-        function updateToolbarState() {
-          ["bold", "italic", "underline", "strikeThrough", "superscript", "subscript"].forEach(
-            function (cmd) {
-              var btn = toolbar.querySelector('[data-cmd="' + cmd + '"]');
-              if (btn) btn.classList.toggle("active", safeQueryState(cmd));
-            },
-          );
-          ["insertUnorderedList", "insertOrderedList", "justifyLeft", "justifyCenter", "justifyRight", "justifyFull"].forEach(
-            function (cmd) {
-              var btn = toolbar.querySelector('[data-cmd="' + cmd + '"]');
-              if (btn) btn.classList.toggle("active", safeQueryState(cmd));
-            },
-          );
-        }
-
-        function safeQueryState(cmd) {
-          try {
-            return document.queryCommandState(cmd);
-          } catch (err) {
-            return false;
-          }
-        }
-
-        /* ---------------- Import / export ---------------- */
-
-        function sanitizeHtml(html) {
-          var tpl = document.createElement("template");
-          tpl.innerHTML = html;
-          tpl.content
-            .querySelectorAll("script, style, iframe, object, embed, link, meta, base, form, input, textarea, select, button")
-            .forEach(function (node) {
-              node.remove();
-            });
-          Array.prototype.forEach.call(tpl.content.querySelectorAll("*"), function (el) {
-            Array.prototype.slice.call(el.attributes).forEach(function (attr) {
-              var name = attr.name.toLowerCase();
-              if (name.indexOf("on") === 0) el.removeAttribute(attr.name);
-              if (name === "href" && /^\s*javascript:/i.test(attr.value)) el.removeAttribute(attr.name);
-              if (name === "src" && /^\s*javascript:/i.test(attr.value)) el.removeAttribute(attr.name);
-            });
-          });
-          return tpl.innerHTML;
-        }
-
-        function loadFile(file) {
-          var reader = new FileReader();
-          reader.onload = function () {
-            var text = String(reader.result || "");
-            var name = file.name.toLowerCase();
-            if (name.endsWith(".html") || name.endsWith(".htm")) {
-              docEl.innerHTML = sanitizeHtml(text);
-            } else {
-              docEl.innerHTML = text
-                .replace(/\r\n?/g, "\n")
-                .split("\n")
-                .map(function (line) {
-                  return "<div>" + (escapeHtml(line) || "<br>") + "</div>";
-                })
-                .join("");
-            }
-            if (titleEl.value.trim() === "" || titleEl.value === t("ed.untitled")) {
-              titleEl.value = file.name.replace(/\.[^.]+$/, "");
-            }
-            updateDocTitle();
-            updateCounts();
-            scheduleSave();
-            toast(t("ed.imported"));
-            docEl.focus();
-          };
-          reader.onerror = function () {
-            toast(t("ed.importError"));
-          };
-          reader.readAsText(file, "utf-8");
-        }
-
-        function plainText() {
-          return (docEl.innerText || "").replace(/\u00a0/g, " ");
-        }
-
-        function download(kind) {
-          var text = plainText();
-          if (!text.trim()) {
-            toast(t("ed.emptyExport"));
-            return;
-          }
-
-          var name = (titleEl.value.trim() || "document").replace(/[\\/:*?"<>|]+/g, "-");
-          var blob;
-          var filename = name;
-
-          if (kind === "txt") {
-            blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-            filename += ".txt";
-          } else {
-            var inner = docEl.innerHTML;
-            var html =
-              '<!doctype html><html lang="' +
-              (lang === "hi" ? "hi" : "en") +
-              '"><head><meta charset="utf-8"><title>' +
-              escapeHtml(titleEl.value.trim() || "Document") +
-              '</title><style>body{font-family:Arial,"Noto Sans Devanagari",sans-serif;font-size:11pt;line-height:1.5;margin:2cm;color:#1f1f1f}table{border-collapse:collapse}td,th{border:1px solid #999;padding:6px 8px}a{color:#1a73e8}blockquote{border-left:3px solid #ddd;margin:.6em 0;padding-left:14px}</style></head><body>' +
-              inner +
-              "</body></html>";
-            if (kind === "doc") {
-              blob = new Blob(["\ufeff", html], { type: "application/msword" });
-              filename += ".doc";
-            } else {
-              blob = new Blob([html], { type: "text/html;charset=utf-8" });
-              filename += ".html";
-            }
-          }
-
-          var url = URL.createObjectURL(blob);
-          var link = document.createElement("a");
-          link.href = url;
-          link.download = filename;
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
-          setTimeout(function () {
-            URL.revokeObjectURL(url);
-          }, 1500);
-        }
-
-        /* ---------------- Wiring ---------------- */
-
-        document.getElementById("langBtn").addEventListener("click", toggleLang);
-
-        document.getElementById("newBtn").addEventListener("click", function () {
-          if (plainText().trim() && !window.confirm(t("ed.confirmNew"))) return;
-          docEl.innerHTML = "";
-          titleEl.value = "";
-          updateDocTitle();
-          updateCounts();
-          try {
-            localStorage.removeItem(STORE_KEY);
-          } catch (err) {
-            /* ignore */
-          }
-          setSaveState("saved");
-          docEl.focus();
-        });
-
-        document.getElementById("openBtn").addEventListener("click", function () {
-          fileInput.click();
-        });
-
-        fileInput.addEventListener("change", function () {
-          if (fileInput.files && fileInput.files[0]) loadFile(fileInput.files[0]);
-          fileInput.value = "";
-        });
-
-        document.getElementById("printBtn").addEventListener("click", function () {
-          window.print();
-        });
-
-        downloadMenu.addEventListener("click", function (event) {
-          var btn = event.target.closest("[data-export]");
-          if (!btn) return;
-          downloadMenu.open = false;
-          download(btn.getAttribute("data-export"));
-        });
-
-        toolbar.addEventListener("mousedown", function (event) {
-          if (event.target.closest("button, label")) event.preventDefault();
-        });
-
-        toolbar.addEventListener("click", function (event) {
-          var btn = event.target.closest("[data-cmd]");
-          if (!btn) return;
-          if (btn.hasAttribute("data-value")) {
-            exec(btn.getAttribute("data-cmd"), btn.getAttribute("data-value"));
-          } else {
-            exec(btn.getAttribute("data-cmd"));
-          }
-        });
-
-        document.getElementById("linkBtn").addEventListener("click", function () {
-          var url = window.prompt(t("ed.linkPrompt"), "https://");
-          if (url && /^https?:\/\//i.test(url)) exec("createLink", url);
-        });
-
-        document.getElementById("hrBtn").addEventListener("click", function () {
-          exec("insertHorizontalRule");
-        });
-
-        document.getElementById("fontName").addEventListener("change", function (event) {
-          exec("fontName", event.target.value);
-        });
-
-        document.getElementById("fontSize").addEventListener("change", function (event) {
-          restoreSelection();
-          try {
-            document.execCommand("styleWithCSS", false, false);
-            document.execCommand("fontSize", false, "7");
-            Array.prototype.forEach.call(docEl.querySelectorAll('font[size="7"]'), function (f) {
-              f.removeAttribute("size");
-              f.style.fontSize = event.target.value + "px";
-            });
-          } catch (err) {
-            /* ignore */
-          }
-          updateCounts();
-          scheduleSave();
-        });
-
-        document.getElementById("spacing").addEventListener("change", function (event) {
-          restoreSelection();
-          var value = event.target.value;
-          var sel = window.getSelection();
-          if (!sel || !sel.rangeCount) return;
-          var range = sel.getRangeAt(0);
-          Array.prototype.forEach.call(
-            docEl.querySelectorAll("p, div, li, blockquote, h1, h2, h3"),
-            function (block) {
-              if (block.querySelector("p, div, li, blockquote, h1, h2, h3")) return;
-              if (block === docEl) return;
-              if (range.intersectsNode(block)) block.style.lineHeight = value;
-            },
-          );
-          scheduleSave();
-        });
-
-        document.getElementById("textColor").addEventListener("input", function (event) {
-          document.getElementById("textColorBar").style.background = event.target.value;
-          exec("foreColor", event.target.value);
-        });
-
-        document.getElementById("highlightColor").addEventListener("input", function (event) {
-          exec("hiliteColor", event.target.value);
-        });
-
-        docEl.addEventListener("input", function () {
-          updateCounts();
-          updateDocTitle();
-          scheduleSave();
-        });
-
-        docEl.addEventListener("keyup", function () {
-          saveSelection();
-          updateToolbarState();
-        });
-
-        docEl.addEventListener("mouseup", function () {
-          saveSelection();
-          updateToolbarState();
-        });
-
-        docEl.addEventListener("paste", function () {
-          setTimeout(function () {
-            saveSelection();
-            updateCounts();
-            scheduleSave();
-          }, 0);
-        });
-
-        document.addEventListener("selectionchange", function () {
-          saveSelection();
-          updateToolbarState();
-        });
-
-        document.addEventListener("keydown", function (event) {
-          var mod = event.ctrlKey || event.metaKey;
-          if (!mod) return;
-          var key = event.key.toLowerCase();
-          if (key === "s") {
-            event.preventDefault();
-            clearTimeout(saveTimer);
-            persist();
-            toast(t("ed.savedToast"));
-          } else if (key === "p") {
-            event.preventDefault();
-            window.print();
-          }
-        });
-
-        titleEl.addEventListener("input", function () {
-          updateDocTitle();
-          scheduleSave();
-        });
-
-        // Tab se indent (Google Docs jaisa)
-        docEl.addEventListener("keydown", function (event) {
-          if (event.key === "Tab") {
-            event.preventDefault();
-            exec("insertText", "    ");
-          }
-        });
-
-        // Init
-        try {
-          var savedLang = localStorage.getItem(LANG_KEY);
-          if (savedLang === "hi" || savedLang === "en") lang = savedLang;
-        } catch (err) {
-          /* ignore */
-        }
-
-        restore();
-        applyLang();
-        updateDocTitle();
-        updateCounts();
-        if (docEl.innerHTML) setSaveState("saved");
-        updateToolbarState();
-        docEl.focus();
-      })();
-    </script>
-  </body>
+<script src="editor-app/converter.js"></script>
+<script src="editor-app/browser-api.js"></script>
+<script src="editor-app/renderer.js"></script>
+</body>
 </html>

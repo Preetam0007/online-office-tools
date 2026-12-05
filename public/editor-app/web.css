@@ -1,0 +1,151 @@
+/* ============================================================
+   Docs Editor — browser overrides for the Office Word Editor UI
+   Desktop window chrome hata kar portal / browser ke liye adjust.
+   ============================================================ */
+
+/* Window drag strip ki jagah normal page chrome */
+#titlebar {
+  padding: 0 14px;
+  -webkit-app-region: no-drag;
+  gap: 10px;
+}
+
+#titlebar .brand,
+#titlebar .qa,
+#titlebar .doc-title {
+  -webkit-app-region: no-drag;
+}
+
+/* Portal wapas jaane ka link */
+.portal-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: #4b5563;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.portal-back:hover {
+  background: var(--soft);
+  color: var(--accent);
+}
+.portal-back:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.portal-back svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Mobile browser URL bar ke saath 100vh issue */
+#app {
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* Chhoti screens: ribbon ko horizontal scroll do, page ko screen me fit karo */
+@media (max-width: 860px) {
+  #titlebar {
+    padding: 0 8px;
+    gap: 7px;
+  }
+  #titlebar .brand-name {
+    display: none;
+  }
+  #titlebar .doc-title {
+    font-size: 11.5px;
+  }
+  .quick-actions {
+    gap: 4px;
+  }
+  .qa {
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+
+  #tabs {
+    padding: 0 6px;
+  }
+  .tab {
+    padding: 8px 10px 7px;
+    font-size: 12px;
+  }
+
+  #ribbon {
+    padding: 4px 6px 3px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+  .panel.active {
+    width: max-content;
+    max-width: none;
+    flex-wrap: nowrap;
+    min-height: 88px;
+  }
+
+  #workspace {
+    padding: 0 6px 40px;
+  }
+  #pageWrap {
+    zoom: 1 !important;
+    width: 100%;
+    margin: 0 auto;
+  }
+  #doc {
+    width: 100% !important;
+    min-height: 68vh;
+    padding: 18px 16px 40px;
+  }
+  #pageBgs,
+  #pageMeta,
+  #rulerRow,
+  #rulerV {
+    display: none !important;
+  }
+
+  #statusbar {
+    gap: 8px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+  #statusbar .sb-item.zoom,
+  #statusbar #sbLang {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .portal-back span {
+    display: none;
+  }
+  .portal-back {
+    padding: 5px 7px;
+  }
+  #titlebar .doc-title {
+    display: none;
+  }
+  #titlebar {
+    justify-content: space-between;
+  }
+}
+
+/* Print me portal back link bhi na dikhe */
+@media print {
+  .portal-back {
+    display: none !important;
+  }
+}
