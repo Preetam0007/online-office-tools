@@ -50,6 +50,13 @@
   stroke-linejoin: round;
 }
 
+/* Developer credit ko chhoti width par hide karo taaki quick actions fit rahein */
+@media (max-width: 1180px) {
+  #titlebar .dev-credit {
+    display: none;
+  }
+}
+
 /* Mobile browser URL bar ke saath 100vh issue */
 #app {
   height: 100vh;

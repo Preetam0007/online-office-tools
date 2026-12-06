@@ -59,6 +59,12 @@ button, select, input, textarea { font-family: inherit; color: inherit; }
   flex: 1; text-align: center; color: var(--muted); font-size: 12.5px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.dev-credit {
+  flex: 0 0 auto; padding: 0 12px; color: var(--muted); font-size: 11.5px;
+  font-weight: 600; white-space: nowrap; letter-spacing: .01em;
+  opacity: .85; user-select: none;
+}
+body.dark .dev-credit { opacity: .7; }
 .quick-actions { display: flex; gap: 6px; }
 .qa {
   border: 1px solid var(--line); background: #fff; border-radius: 6px;
@@ -1055,6 +1061,23 @@ body.dark .doc-table-banded tbody tr:nth-child(even) td { background: #232c39; }
 
 #doc ol.multilevel { list-style-type: lower-alpha; }
 #doc ol.multilevel ol { list-style-type: lower-roman; }
+
+/* ===== Multilevel list markers (Hindi क. ख. ग. + Latin) =====
+   Marker JS se --mk me set hota hai aur ::before se render hota hai,
+   isliye Kruti Dev font mode me bhi Devanagari sahi dikhega. */
+#doc ol[data-ml], #doc ol[data-ml] ol { list-style: none; padding-left: 1.9em; }
+#doc ol[data-ml] > li, #doc ol[data-ml] ol > li { position: relative; }
+#doc ol[data-ml] > li::before, #doc ol[data-ml] ol > li::before {
+  content: var(--mk, "•");
+  position: absolute;
+  right: calc(100% + 0.25em);
+  white-space: nowrap;
+  font-family: "Segoe UI", Calibri, Mangal, "Nirmala UI", sans-serif;
+  font-weight: normal;
+  color: inherit;
+  pointer-events: none;
+}
+#doc ol[data-ml] > li::before, #doc ol[data-ml] ol > li::before { text-align: right; }
 
 .doc-field { background: #eef4fb; border-radius: 3px; padding: 0 3px; }
 .doc-bookmark { background: #e0f2fe; border-bottom: 1px dashed #0284c7; }

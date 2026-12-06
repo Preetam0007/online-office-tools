@@ -1,5 +1,5 @@
 'use strict';
-/* Office Word Editor — renderer */
+/* Docs Editor — renderer (browser build) */
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const FC = window.StonicFontConverter;
@@ -528,6 +528,7 @@ function saveLocal() {
 }
 function afterEdit() {
   setDirty(true);
+  refreshListMarkers();
   schedulePaginate();
   updateStats();
   if (liveTimer) clearTimeout(liveTimer);
@@ -559,6 +560,7 @@ function restoreLocal() {
   if (typeof s.spell === 'boolean') { editor.spellcheck = s.spell; }
   if (typeof s.kruti === 'boolean') setKrutiMode(s.kruti, true);
   applyPageSetup();
+  refreshListMarkers();
   updateStats();
 }
 
@@ -1314,17 +1316,292 @@ function applyNamedStyle(name) {
   }
   afterEdit();
 }
-function toggleMultilevel() {
-  ensureEditorSel();
-  document.execCommand('insertOrderedList');
-  const sel = window.getSelection();
-  let el = sel && sel.anchorNode;
+/* ---------------- Multilevel list (Word-style; Kruti Dev + Unicode dono par) ---------------- */
+const ML_HI = 'कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसह'.split('');
+function mlAlpha(i) {
+  let n = i, s = '';
+  if (n < 1) return String(i);
+  while (n > 0) { n--; s = String.fromCharCode(97 + (n % 26)) + s; n = Math.floor(n / 26); }
+  return s;
+}
+function mlRoman(i) {
+  if (i < 1 || i > 3999) return String(i);
+  const t = [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'],
+    [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']];
+  let n = i, s = '';
+  for (let k = 0; k < t.length; k++) { while (n >= t[k][0]) { s += t[k][1]; n -= t[k][0]; } }
+  return s;
+}
+function mlHi(i) { return ML_HI[i - 1] || String(i); }
+// Har preset: 6 levels ke marker functions (index 1-based)
+const ML_PRESETS = {
+  hindi: [
+    (i) => '(' + mlHi(i) + ')', (i) => '(' + mlRoman(i) + ')', (i) => '(' + i + ')',
+    (i) => mlHi(i) + '.', (i) => mlRoman(i) + '.', (i) => i + '.'
+  ],
+  default: [
+    (i) => i + '.', (i) => mlAlpha(i) + '.', (i) => mlRoman(i) + '.',
+    (i) => '(' + mlAlpha(i) + ')', (i) => '(' + mlRoman(i) + ')', (i) => '(' + i + ')'
+  ],
+  brackets: [
+    (i) => '(' + i + ')', (i) => '(' + mlAlpha(i) + ')', (i) => '(' + mlRoman(i) + ')',
+    (i) => i + '.', (i) => mlAlpha(i) + '.', (i) => mlRoman(i) + '.'
+  ],
+  letters: [
+    (i) => mlAlpha(i) + '.', (i) => mlRoman(i) + '.', (i) => i + '.',
+    (i) => '(' + mlAlpha(i) + ')', (i) => '(' + mlRoman(i) + ')', (i) => '(' + i + ')'
+  ]
+};
+const ML_LABELS = {
+  hindi: 'Hindi ((क) (ख) (ग))',
+  default: '1. a. i.',
+  brackets: '(1) (a) (i)',
+  letters: 'a. b. c.'
+};
+let mlPreset = 'hindi';
+
+function mlMarkerOf(presetKey, level, idx) {
+  const p = ML_PRESETS[presetKey] || ML_PRESETS[mlPreset] || ML_PRESETS.hindi;
+  return p[Math.min(level, p.length - 1)](idx);
+}
+// Topmost list (OL/UL) dhoondho node se
+function findListRoot(node) {
+  let el = node;
   while (el && el !== editor) {
-    if (el.tagName === 'OL') { el.classList.toggle('multilevel'); break; }
+    if (el.tagName === 'OL' || el.tagName === 'UL') {
+      let top = el;
+      while (top.parentElement && top.parentElement.tagName === 'LI' &&
+        top.parentElement.parentElement &&
+        (top.parentElement.parentElement.tagName === 'OL' || top.parentElement.parentElement.tagName === 'UL')) {
+        top = top.parentElement.parentElement;
+      }
+      return top;
+    }
     el = el.parentElement;
   }
+  return null;
+}
+function ulToOl(ul) {
+  const ol = document.createElement('ol');
+  while (ul.firstChild) ol.appendChild(ul.firstChild);
+  if (ul.parentNode) ul.parentNode.replaceChild(ol, ul);
+  return ol;
+}
+// List ka marker text har li par --mk me bhar do (CSS ::before use karega)
+function refreshListMarkers() {
+  try {
+    if (!editor) return;
+    $$('ol[data-ml]', editor).forEach((root) => {
+      const key = root.getAttribute('data-ml');
+      const walk = (ol, level) => {
+        const fn = (i) => mlMarkerOf(key, level, i);
+        let idx = 0;
+        Array.from(ol.children).forEach((ch) => {
+          if (ch.tagName === 'OL') { walk(ch, level + 1); return; }
+          if (ch.tagName !== 'LI') return;
+          idx++;
+          ch.style.setProperty('--mk', '"' + fn(idx).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"');
+          Array.from(ch.children).forEach((c) => {
+            if (c.tagName === 'OL') walk(c, level + 1);
+          });
+        });
+      };
+      walk(root, 0);
+    });
+  } catch (e) { /* boot se pehle call ho jaye to ignore */ }
+}
+function caretInLi(li) {
+  try {
+    const w = document.createTreeWalker(li, NodeFilter.SHOW_TEXT);
+    const t = w.nextNode();
+    const r = document.createRange();
+    if (t) { r.setStart(t, 0); r.collapse(true); }
+    else { r.selectNodeContents(li); r.collapse(true); }
+    const s = window.getSelection();
+    s.removeAllRanges(); s.addRange(r);
+  } catch (e) {}
+  saveSel();
+  editor.focus();
+}
+function restoreRangeIn(range, li) {
+  try {
+    const s = window.getSelection();
+    if (range && li.contains(range.startContainer)) {
+      s.removeAllRanges(); s.addRange(range);
+    } else caretInLi(li);
+  } catch (e) { caretInLi(li); }
+  saveSel();
+  editor.focus();
+}
+function currentLi() {
+  const s = window.getSelection();
+  let n = s && s.anchorNode;
+  while (n && n !== editor) {
+    if (n.nodeType === 1 && n.tagName === 'LI') return n;
+    n = n.parentNode;
+  }
+  return null;
+}
+// Root OL ko multilevel bana do (agar plain numbered list hai to)
+function ensureMlRoot(li) {
+  const root = findListRoot(li);
+  if (root && root.tagName === 'OL' && !root.hasAttribute('data-ml')) {
+    root.setAttribute('data-ml', mlPreset);
+  }
+  return root;
+}
+// Word: Tab = item ek level neeche, Shift+Tab = ek level upar
+function mlDemote(li) {
+  const prev = li.previousElementSibling;
+  if (!prev || prev.tagName !== 'LI') { setStatus('Pehle item par level change nahi ho sakta'); return false; }
+  const sel = window.getSelection();
+  const range = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+  const wantUl = li.parentElement && li.parentElement.tagName === 'UL';
+  let sub = null;
+  Array.from(prev.children).forEach((c) => {
+    if (wantUl ? c.tagName === 'UL' : c.tagName === 'OL') sub = c;
+  });
+  if (!sub) {
+    sub = document.createElement(wantUl ? 'ul' : 'ol');
+    prev.appendChild(sub);
+  }
+  sub.appendChild(li);
+  ensureMlRoot(li);
+  restoreRangeIn(range, li);
+  refreshListMarkers();
   afterEdit();
-  setStatus('Multilevel list toggle');
+  setStatus('List level neeche (Tab)');
+  return true;
+}
+function mlPromote(li) {
+  const list = li.parentElement;
+  if (!list || (list.tagName !== 'OL' && list.tagName !== 'UL')) return false;
+  const holder = list.parentElement;
+  if (!holder || holder.tagName !== 'LI') { setStatus('Yeh item pehle se top level par hai'); return false; }
+  const sel = window.getSelection();
+  const range = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+  const parentList = holder.parentElement;
+  if (!parentList) return false;
+  parentList.insertBefore(li, holder.nextSibling);
+  if (!list.children.length) list.remove();
+  restoreRangeIn(range, li);
+  refreshListMarkers();
+  afterEdit();
+  setStatus('List level upar (Shift+Tab)');
+  return true;
+}
+function toggleMultilevel(preset) {
+  const want = (typeof preset === 'string' && ML_PRESETS[preset]) ? preset : null;
+  ensureEditorSel();
+  const sel = window.getSelection();
+  let root = findListRoot(sel && sel.anchorNode);
+  // Bina preset ke: agar pehle se multilevel hai to band karo (Word jaisa toggle)
+  if (root && !want && root.hasAttribute('data-ml')) {
+    root.removeAttribute('data-ml');
+    Array.from(root.querySelectorAll('li')).forEach((li) => li.style.removeProperty('--mk'));
+    afterEdit();
+    setStatus('Multilevel list band');
+    return;
+  }
+  if (!root) {
+    document.execCommand('insertOrderedList');
+    const sel2 = window.getSelection();
+    root = findListRoot(sel2 && sel2.anchorNode);
+  }
+  if (!root) { setStatus('Multilevel list ke liye text select karo'); return; }
+  if (root.tagName === 'UL') root = ulToOl(root);
+  const key = want || mlPreset;
+  root.setAttribute('data-ml', key);
+  mlPreset = key;
+  refreshListMarkers();
+  afterEdit();
+  setStatus('Multilevel list on — ' + (ML_LABELS[key] || key));
+}
+
+/* ---------------- Multilevel gallery popup (Word jaisa) ---------------- */
+let mlMenuEl = null;
+let mlAnchor = null;
+function closeMLMenu() {
+  if (mlMenuEl) mlMenuEl.classList.add('hidden');
+}
+function showMLMenu(anchor, atX, atY) {
+  mlAnchor = anchor || null;
+  if (!mlMenuEl) {
+    mlMenuEl = document.createElement('div');
+    mlMenuEl.id = 'mlMenu';
+    mlMenuEl.className = 'ctx-menu hidden';
+    mlMenuEl.setAttribute('role', 'menu');
+    document.body.appendChild(mlMenuEl);
+    mlMenuEl.addEventListener('mousedown', (e) => { e.preventDefault(); });
+    mlMenuEl.addEventListener('click', (e) => {
+      const item = e.target.closest('.ctx-item');
+      if (!item || !item.dataset.ml) return;
+      closeMLMenu();
+      restoreSel();
+      toggleMultilevel(item.dataset.ml);
+    });
+    document.addEventListener('mousedown', (e) => {
+      if (!mlMenuEl || mlMenuEl.classList.contains('hidden')) return;
+      if (mlMenuEl.contains(e.target)) return;
+      if (mlAnchor && mlAnchor.contains && mlAnchor.contains(e.target)) return;
+      closeMLMenu();
+    }, true);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMLMenu(); });
+    window.addEventListener('resize', closeMLMenu);
+    document.addEventListener('scroll', () => { if (mlMenuEl && !mlMenuEl.classList.contains('hidden')) closeMLMenu(); }, true);
+  }
+  const m = mlMenuEl;
+  m.innerHTML = '';
+  const head = document.createElement('div');
+  head.className = 'ctx-head';
+  head.textContent = 'Multilevel List';
+  m.appendChild(head);
+  ['hindi', 'default', 'brackets', 'letters'].forEach((key) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ctx-item';
+    b.dataset.ml = key;
+    b.setAttribute('role', 'menuitem');
+    const ic = document.createElement('span');
+    ic.className = 'ci';
+    ic.textContent = '≡';
+    const tx = document.createElement('span');
+    tx.className = 'cl';
+    tx.textContent = ML_LABELS[key] || key;
+    const pv = document.createElement('span');
+    pv.className = 'kbd';
+    pv.textContent = mlMarkerOf(key, 0, 1) + ' ' + mlMarkerOf(key, 0, 2) + ' ' + mlMarkerOf(key, 0, 3);
+    b.appendChild(ic); b.appendChild(tx); b.appendChild(pv);
+    if ((root2Attr() === key) || (!root2Attr() && key === mlPreset)) b.style.background = '#e8f1fc';
+    m.appendChild(b);
+  });
+  m.classList.remove('hidden');
+  m.style.left = '-9999px';
+  m.style.top = '-9999px';
+  const mw = m.offsetWidth;
+  const mh = m.offsetHeight;
+  let left;
+  let top;
+  if (anchor) {
+    const r = anchor.getBoundingClientRect();
+    left = r.left;
+    top = r.bottom + 4;
+  } else {
+    left = atX || 20;
+    top = atY || 20;
+  }
+  if (left + mw + 6 > window.innerWidth) left = Math.max(6, window.innerWidth - mw - 6);
+  if (top + mh + 6 > window.innerHeight) top = Math.max(6, (anchor ? anchor.getBoundingClientRect().top - mh - 4 : 20));
+  m.style.left = Math.max(6, left) + 'px';
+  m.style.top = Math.max(6, top) + 'px';
+}
+// Gallery me current list ka preset highlight karne ke liye
+function root2Attr() {
+  try {
+    const s = window.getSelection();
+    const root = findListRoot(s && s.anchorNode);
+    return root ? root.getAttribute('data-ml') : null;
+  } catch (e) { return null; }
 }
 function applyBlockShading(color) {
   eachSelectedBlock((b) => { b.style.backgroundColor = color; });
@@ -3833,6 +4110,8 @@ async function exportPDF() {
 
 /* ---------------- Word-like right-click menu ---------------- */
 let ctxMenuEl = null;
+let lastCtxX = 40;
+let lastCtxY = 40;
 
 function ensureCtxMenu() {
   if (ctxMenuEl) return ctxMenuEl;
@@ -4016,6 +4295,9 @@ function ctxPrepare(x, y) {
   saveSel();
 }
 function showContextMenu(x, y) {
+  lastCtxX = x;
+  lastCtxY = y;
+  closeMLMenu();
   const menu = ensureCtxMenu();
   menu.innerHTML = '';
   hideCtxSub();
@@ -4118,7 +4400,7 @@ function runCtxAction(action) {
     case 'paragraph': restoreSel(); paragraphDialog(); break;
     case 'bullets': if (editable) { restoreSel(); cmd('insertUnorderedList'); } break;
     case 'numbering': if (editable) { restoreSel(); cmd('insertOrderedList'); } break;
-    case 'multilevel': if (editable) { restoreSel(); toggleMultilevel(); } break;
+    case 'multilevel': if (editable) { restoreSel(); showMLMenu(null, lastCtxX + 4, lastCtxY + 4); } break;
     case 'rowAbove': restoreSel(); tableRowAdd(true); break;
     case 'rowBelow': restoreSel(); tableRowAdd(false); break;
     case 'colLeft': restoreSel(); tableColAdd(true); break;
@@ -4357,7 +4639,9 @@ function bindToolbar() {
   on('#btnUnderlineStyle', 'click', underlineStyleModal);
   on('#btnTextEffects', 'click', textEffectsModal);
   on('#caseSelect', 'change', (e) => changeCase(e.target.value));
-  on('#btnMultilevel', 'click', toggleMultilevel);
+  on('#btnMultilevel', 'click', () => showMLMenu($('#btnMultilevel')));
+  const bml = $('#btnMultilevel');
+  if (bml) bml.addEventListener('mousedown', (e) => e.preventDefault());
   on('#btnBorders', 'click', bordersModal);
   on('#shadeColor', 'change', (e) => applyBlockShading(e.target.value));
   on('#btnSort', 'click', () => sortSelection(false));
@@ -4543,6 +4827,13 @@ function bindToolbar() {
         return;
       }
       if (inEditor && !modalOpen) {
+        // Word: Tab list item ka level badhata hai, Shift+Tab ghataata hai
+        const li = currentLi();
+        if (li) {
+          e.preventDefault();
+          if (e.shiftKey) mlPromote(li); else mlDemote(li);
+          return;
+        }
         e.preventDefault();
         editor.focus();
         // Word: Tab moves the caret to the next tab stop (0.5" defaults,
@@ -4607,6 +4898,7 @@ function boot() {
   try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (e) {}
   bindToolbar();
   restoreLocal();
+  refreshListMarkers();
   setKrutiMode(krutiMode, true);
   $('#btnRuler').classList.add('on');
   applyPageSetup();
