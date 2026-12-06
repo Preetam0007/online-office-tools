@@ -110,7 +110,6 @@
           <button class="rb fmt" data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button>
           <button class="rb fmt" data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button>
           <button class="rb fmt" data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button>
-          <button class="rb" id="btnUnderlineStyle" title="Underline style">U▾</button>
           <button class="rb fmt" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
           <button class="rb" data-cmd="subscript" title="Subscript">x₂</button>
           <button class="rb" data-cmd="superscript" title="Superscript">x²</button>
@@ -140,7 +139,7 @@
           </select>
           <button class="rb" data-cmd="insertUnorderedList" title="Bullets">•<span>List</span></button>
           <button class="rb" data-cmd="insertOrderedList" title="Numbering">1.<span>Number</span></button>
-          <button class="rb" id="btnMultilevel" title="Multilevel list">1.1<span>Multi</span></button>
+          <button class="rb" id="btnMultilevel" title="Multilevel list — ek click par Hindi (क) (ख) (ग). Styles ke liye right-click karo.">1.1<span>Multi</span></button>
           <button class="rb" data-cmd="outdent" title="Decrease indent">⇤</button>
           <button class="rb" data-cmd="indent" title="Increase indent">⇥</button>
         </div>
@@ -179,6 +178,36 @@
           <button class="rb" id="btnShowMarks" title="Show/hide paragraph marks">¶</button>
         </div>
       </div>
+      <div class="group">
+        <div class="g-label">Tables</div>
+        <div class="g-row">
+          <button class="rb big" id="btnTable" title="Insert table">▦<span>Table…</span></button>
+          <select id="tableTheme" class="sel" title="Table style">
+            <option value="doc-table-grid">Grid</option>
+            <option value="doc-table-shaded">Shaded header</option>
+            <option value="doc-table-banded">Banded rows</option>
+            <option value="doc-table-plain">Plain</option>
+          </select>
+        </div>
+      </div>
+      <div class="group">
+        <div class="g-label">Table</div>
+        <div class="g-row">
+          <button class="rb" id="btnRowAbove" title="Insert row above">⤒<span>Row+</span></button>
+          <button class="rb" id="btnRowBelow" title="Insert row below">⤓<span>Row+</span></button>
+          <button class="rb" id="btnColLeft" title="Insert column left">⇤<span>Col+</span></button>
+          <button class="rb" id="btnColRight" title="Insert column right">⇥<span>Col+</span></button>
+          <button class="rb" id="btnDelRow" title="Delete row">−<span>Row</span></button>
+          <button class="rb" id="btnDelCol" title="Delete column">−<span>Col</span></button>
+          <button class="rb" id="btnDelTable" title="Delete table">🗑<span>Table</span></button>
+        </div>
+        <div class="g-row">
+          <button class="rb" id="btnMergeCells" title="Merge selected cells">⇱⇲<span>Merge</span></button>
+          <button class="rb" id="btnSplitCell" title="Split merged cell">⇲⇱<span>Split</span></button>
+          <button class="rb" id="btnSplitTable" title="Split table at current row">⤓<span>Split</span></button>
+          <button class="rb" id="btnTableProps" title="Table properties">▦<span>Props</span></button>
+        </div>
+      </div>
       <div class="group styles-group">
         <div class="g-label">Styles</div>
         <div class="g-row style-gallery">
@@ -208,18 +237,6 @@
           <button class="rb big" id="btnCover" title="Insert cover page">📄<span>Cover Page</span></button>
           <button class="rb big" id="btnBlankPage" title="Insert blank page">▢<span>Blank Page</span></button>
           <button class="rb big" id="btnPageBreak" title="Insert page break">⤓<span>Page Break</span></button>
-        </div>
-      </div>
-      <div class="group">
-        <div class="g-label">Tables</div>
-        <div class="g-row">
-          <button class="rb big" id="btnTable" title="Insert table">▦<span>Table…</span></button>
-          <select id="tableTheme" class="sel" title="Table style">
-            <option value="doc-table-grid">Grid</option>
-            <option value="doc-table-shaded">Shaded header</option>
-            <option value="doc-table-banded">Banded rows</option>
-            <option value="doc-table-plain">Plain</option>
-          </select>
         </div>
       </div>
       <div class="group">
@@ -423,22 +440,7 @@
           <button class="rb" id="btnParagraphDialog" title="Paragraph settings">⚙<span>Paragraph</span></button>
         </div>
       </div>
-      <div class="group">
-        <div class="g-label">Table</div>
-        <div class="g-row">
-          <button class="rb" id="btnRowAbove" title="Insert row above">⤒<span>Row +</span></button>
-          <button class="rb" id="btnRowBelow" title="Insert row below">⤓<span>Row +</span></button>
-          <button class="rb" id="btnColLeft" title="Insert column left">⇤<span>Col +</span></button>
-          <button class="rb" id="btnColRight" title="Insert column right">⇥<span>Col +</span></button>
-          <button class="rb" id="btnDelRow" title="Delete row">−<span>Row</span></button>
-          <button class="rb" id="btnDelCol" title="Delete column">−<span>Col</span></button>
-          <button class="rb" id="btnDelTable" title="Delete table">🗑<span>Table</span></button>
-          <button class="rb" id="btnMergeCells" title="Merge selected cells">⇱⇲<span>Merge</span></button>
-          <button class="rb" id="btnSplitCell" title="Split merged cell">⇲⇱<span>Split</span></button>
-          <button class="rb" id="btnSplitTable" title="Split table at current row (table break)">⤓<span>Split Table</span></button>
-          <button class="rb" id="btnTableProps" title="Table properties (borders, shading, width)">▦<span>Properties</span></button>
-        </div>
-      </div>
+
       <div class="group">
         <div class="g-label">Arrange</div>
         <div class="g-row">

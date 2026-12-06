@@ -310,13 +310,97 @@ function notify(msg) {
   notifyTimer = setTimeout(() => { el.textContent = ''; el.classList.remove('on'); }, 4500);
 }
 function setStatus(msg) { notify(msg); }
+/* Conversion ka clear feedback — status bar ke alawa ek floating toast. */
+let convToastTimer = null;
+function showToast(msg) {
+  let el = document.getElementById('convToast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'convToast';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.add('show');
+  if (convToastTimer) clearTimeout(convToastTimer);
+  convToastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+/* Copy/cut par sirf asli inline formatting bhejo. Browser ki default copy
+   dark-theme ka color/background bhi bhej deti hai, jisse WhatsApp/Notepad
+   jaise light apps me text invisible lagta hai (light text on light bg). */
+function safeClipboardHtml(range) {
+  const holder = document.createElement('div');
+  holder.appendChild(range.cloneContents());
+  Array.prototype.forEach.call(holder.querySelectorAll('[style],[face]'), (el) => {
+    if (el.style) {
+      // Theme ke dark color/background hatao — pasted text default (black) rahe.
+      el.style.removeProperty('color');
+      el.style.removeProperty('background');
+      el.style.removeProperty('background-color');
+      el.style.removeProperty('-webkit-text-fill-color');
+      const deco = el.style.textDecorationLine || el.style.textDecoration || '';
+      if (/underline|line-through|overline/i.test(deco)) {
+        const keep = deco.split(/\s+/).filter((t) => /^(underline|line-through|overline)$/i.test(t));
+        el.style.removeProperty('text-decoration');
+        el.style.removeProperty('text-decoration-style');
+        el.style.removeProperty('text-decoration-color');
+        el.style.removeProperty('text-decoration-thickness');
+        el.style.textDecorationLine = keep.length ? keep.join(' ') : 'underline';
+      }
+      if (/kruti/i.test(el.style.fontFamily || '')) {
+        el.style.fontFamily = '"Mangal", "Nirmala UI", "Noto Sans Devanagari", sans-serif';
+      }
+      if (!el.style.cssText) el.removeAttribute('style');
+    }
+    el.removeAttribute('face');
+  });
+  Array.prototype.forEach.call(holder.querySelectorAll('span'), (sp) => {
+    if (!sp.attributes.length) {
+      const p = sp.parentNode;
+      if (!p) return;
+      while (sp.firstChild) p.insertBefore(sp.firstChild, sp);
+      p.removeChild(sp);
+    }
+  });
+  return holder.innerHTML;
+}
+function richCopyHandler(e, isCut) {
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount || sel.isCollapsed) return;
+  const range = sel.getRangeAt(0);
+  if (!editor.contains(range.commonAncestorContainer)) return;
+  const text = sel.toString();
+  if (!text) return;
+  let html = '';
+  try { html = safeClipboardHtml(range); } catch (err) { html = ''; }
+  try {
+    e.clipboardData.setData('text/plain', text);
+    if (html) e.clipboardData.setData('text/html', html);
+    e.preventDefault();
+  } catch (err) { return; }
+  if (isCut) {
+    editor.focus();
+    try { document.execCommand('delete'); } catch (err) {
+      try { range.deleteContents(); } catch (e2) {}
+    }
+    savedRange = null;
+    afterEdit();
+    setStatus('Cut ho gaya');
+  } else {
+    setStatus('Copy ho gaya — ' + text.length + ' characters');
+  }
+}
+
 
 /* ---------------- selection ---------------- */
 function saveSel() {
   const sel = window.getSelection();
-  if (sel && sel.rangeCount && editor.contains(sel.anchorNode)) {
-    savedRange = sel.getRangeAt(0).cloneRange();
-  }
+  if (!sel || !sel.rangeCount || !editor.contains(sel.anchorNode)) return;
+  const r = sel.getRangeAt(0);
+  // Focus toolbar/modal par jaate waqt browser selection collapse kar deta hai.
+  // Us collapse se pehle wala asli selection bacha ke rakho.
+  const focused = document.activeElement === editor || editor.contains(document.activeElement);
+  if (r.collapsed && !focused && savedRange && !savedRange.collapsed) return;
+  savedRange = r.cloneRange();
 }
 function restoreSel() {
   if (!savedRange) return false;
@@ -642,6 +726,68 @@ function convertHtml(html, dir) {
   for (let i = 0; i < els.length; i++) swapFontFamily(els[i], dir);
   return holder.innerHTML;
 }
+/* In-place selection conversion: sirf text nodes badalte hain, isliye underline style,
+   bold, list, table sab exactly waise hi rehte hain. */
+function convertSelectionInPlace(range, dir) {
+  const font = dir === 'k2u' ? '"Mangal", "Nirmala UI", sans-serif' : '"Kruti Dev 010", monospace';
+  const want = dir === 'k2u' ? /mangal|nirmala|devanagari/i : /kruti/i;
+  // 1) Inline Kruti/Devanagari font families pehle swap karo (formatting intact)
+  const els = editor.querySelectorAll('[style],[face]');
+  for (let i = 0; i < els.length; i++) {
+    try { if (range.intersectsNode(els[i])) swapFontFamily(els[i], dir); } catch (e) {}
+  }
+  // 2) Selected text nodes convert karo — DOM/underline style structure same rehta hai
+  const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT, null);
+  const items = [];
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const parent = node.parentNode;
+    if (!parent || parent.nodeName === 'SCRIPT' || parent.nodeName === 'STYLE') continue;
+    let hit = false;
+    try { hit = range.intersectsNode(node); } catch (e) { hit = false; }
+    if (!hit) continue;
+    const len = node.nodeValue ? node.nodeValue.length : 0;
+    let start = range.startContainer === node ? range.startOffset : 0;
+    let end = range.endContainer === node ? range.endOffset : len;
+    start = Math.max(0, Math.min(start, len));
+    end = Math.max(0, Math.min(end, len));
+    if (start < end) items.push({ node: node, start: start, end: end });
+  }
+  const parts = [];
+  items.forEach((it) => {
+    let node = it.node;
+    if (!node.parentNode) return;
+    const len = node.nodeValue ? node.nodeValue.length : 0;
+    if (it.end < len) node.splitText(it.end);
+    if (it.start > 0) node = node.splitText(it.start);
+    const converted = convertPlain(node.nodeValue, dir);
+    if (!converted) return;
+    node.nodeValue = converted;
+    parts.push(node);
+    const parent = node.parentElement;
+    let ff = '';
+    try { ff = parent ? (getComputedStyle(parent).fontFamily || '') : ''; } catch (e) {}
+    if (want.test(ff)) return; // Pehle se sahi font me hai
+    const span = document.createElement('span');
+    span.style.fontFamily = font;
+    node.parentNode.insertBefore(span, node);
+    span.appendChild(node);
+  });
+  return parts;
+}
+function flashConverted(parts) {
+  const els = new Set();
+  parts.forEach((n) => {
+    const el = n && n.parentElement;
+    if (el && el !== editor) els.add(el);
+  });
+  els.forEach((el) => {
+    el.classList.remove('conv-flash');
+    void el.offsetWidth;
+    el.classList.add('conv-flash');
+    setTimeout(() => el.classList.remove('conv-flash'), 1400);
+  });
+}
 function replaceRangeHtml(range, html, docWide) {
   editor.focus();
   const sel = window.getSelection();
@@ -667,27 +813,28 @@ function convertInPlace(mode) {
   const doneText = convertPlain(text, dir);
   if (inside) {
     const range = sel.getRangeAt(0);
-    const holder = document.createElement('div');
-    holder.appendChild(range.cloneContents());
-    const html = convertHtml(holder.innerHTML, dir);
-    const isBlock = /<(p|div|li|ul|ol|h[1-6]|table|tr|td|th|blockquote|pre)\b/i.test(html);
-    const font = dir === 'k2u' ? '"Mangal", "Nirmala UI", sans-serif' : '"Kruti Dev 010", monospace';
-    editor.focus();
-    sel.removeAllRanges();
-    sel.addRange(range);
-    range.deleteContents();
-    let node;
-    if (isBlock) {
-      node = range.createContextualFragment(html);
-    } else {
-      node = document.createElement('span');
-      node.style.fontFamily = font;
-      node.innerHTML = html;
+    const parts = convertSelectionInPlace(range, dir);
+    // Unicode convert hone ke baad Kruti typing mode band (warna naya Unicode
+    // text Kruti Dev font me invisible dikhta hai).
+    setKrutiMode(dir === 'u2k', true);
+    let outRange = null;
+    if (parts.length) {
+      try {
+        outRange = document.createRange();
+        outRange.setStartBefore(parts[0]);
+        outRange.setEndAfter(parts[parts.length - 1]);
+      } catch (e) { outRange = null; }
+      if (outRange && !outRange.collapsed) {
+        const s2 = window.getSelection();
+        s2.removeAllRanges();
+        s2.addRange(outRange);
+        savedRange = outRange.cloneRange();
+      }
     }
-    range.insertNode(node);
-    savedRange = null;
+    flashConverted(parts);
     afterEdit();
     writeClipboard(doneText);
+    showToast('✓ ' + name + ' convert ho gaya');
     setStatus('Selected text convert ho gaya · ' + name + ' · clipboard me bhi copy');
   } else {
     const range = document.createRange();
@@ -695,6 +842,7 @@ function convertInPlace(mode) {
     replaceRangeHtml(range, convertHtml(editor.innerHTML, dir), true);
     setKrutiMode(dir === 'u2k', true);
     writeClipboard(doneText);
+    showToast('✓ ' + name + ' convert ho gaya');
     setStatus('Poora document convert ho gaya · ' + name + ' · clipboard me bhi copy');
   }
 }
@@ -998,7 +1146,10 @@ function insertSymbolModal() {
 async function insertImage() {
   const r = await window.officeAPI.pickImage();
   if (!r) return;
-  insertHtmlAtCursor('<img src="' + r.dataUrl + '" alt="' + escapeHtml(r.name) + '" style="max-width:100%"><p><br></p>');
+  const html = '<span class="img-wrap" contenteditable="false" draggable="true" style="display:inline-block; position:relative; resize:both; overflow:hidden; max-width:100%; min-width:120px; vertical-align:middle;">' +
+    '<img src="' + r.dataUrl + '" alt="' + escapeHtml(r.name) + '" style="width:100%; height:auto; display:block; max-width:100%;">' +
+    '</span>&nbsp;';
+  insertHtmlAtCursor(html);
 }
 function insertDateTime() {
   const d = new Date();
@@ -1174,6 +1325,104 @@ function applyStyleToSelection(styles, className) {
   editor.focus();
   afterEdit();
 }
+/* Underline robust toggle: Underline Style se lagaya underline bhi
+   (text-decoration shorthand ho ya longhand) hat jaye. */
+function underlineCarrierEls(range) {
+  const out = new Set();
+  const consider = (n) => {
+    let e = n && (n.nodeType === 1 ? n : n.parentElement);
+    while (e && e !== editor) {
+      let has = false;
+      try { has = (getComputedStyle(e).textDecorationLine || '').indexOf('underline') >= 0; } catch (err) {}
+      if (has) out.add(e);
+      e = e.parentElement;
+    }
+  };
+  consider(range.startContainer);
+  consider(range.endContainer);
+  const root = range.commonAncestorContainer;
+  const rootEl = root && (root.nodeType === 1 ? root : root.parentElement);
+  if (rootEl && rootEl !== editor && rootEl.querySelectorAll) {
+    Array.prototype.forEach.call(rootEl.querySelectorAll('*'), (e) => {
+      try { if (range.intersectsNode(e)) consider(e); } catch (err) {}
+    });
+  }
+  return out;
+}
+function rangeIsUnderlined(range) {
+  if (underlineCarrierEls(range).size > 0) return true;
+  try { return document.queryCommandState('underline'); } catch (e) { return false; }
+}
+function clearUnderlineEl(el) {
+  const style = el.style;
+  if (style) {
+    const KEEP = ['overline', 'line-through', 'blink'];
+    ['textDecoration', 'textDecorationLine'].forEach((prop) => {
+      const v = style[prop];
+      if (!v) return;
+      const keep = v.split(/\s+/).filter((t) => t && t.toLowerCase() !== 'underline');
+      style[prop] = keep.some((t) => KEEP.indexOf(t.toLowerCase()) >= 0) ? keep.join(' ') : 'none';
+    });
+    if (style.textDecorationStyle) style.removeProperty('text-decoration-style');
+    if (style.textDecorationColor) style.removeProperty('text-decoration-color');
+    if (style.textDecoration === 'none') style.removeProperty('text-decoration');
+    if (style.textDecorationLine === 'none') style.removeProperty('text-decoration-line');
+    if (!style.cssText) el.removeAttribute('style');
+  }
+  if (el.tagName === 'U' && !el.attributes.length) {
+    const p = el.parentNode;
+    if (p) { while (el.firstChild) p.insertBefore(el.firstChild, el); p.removeChild(el); }
+  }
+}
+function stripUnderlineFromRange(range) {
+  underlineCarrierEls(range).forEach(clearUnderlineEl);
+}
+function tidyInlineArtifacts() {
+  Array.prototype.slice.call(editor.querySelectorAll('span')).forEach((sp) => {
+    if (sp.getAttribute('style') === '') sp.removeAttribute('style');
+    if (!sp.attributes.length) {
+      const p = sp.parentNode;
+      if (p) {
+        while (sp.firstChild) p.insertBefore(sp.firstChild, sp);
+        p.removeChild(sp);
+      }
+    }
+  });
+}
+function toggleUnderline() {
+  let sel = window.getSelection();
+  const inEditor = !!(sel && sel.rangeCount && editor.contains(sel.anchorNode));
+  const focused = document.activeElement === editor || editor.contains(document.activeElement);
+  if (!inEditor || (sel.getRangeAt(0).collapsed && !focused)) {
+    if (!restoreSel() && !inEditor) caretToEnd();
+  }
+  sel = window.getSelection();
+  if (!sel || !sel.rangeCount) return;
+  const range = sel.getRangeAt(0);
+  const btn = $('[data-cmd="underline"]');
+  if (range.collapsed) {
+    // Caret par sirf typing state toggle hota hai (Word jaisa)
+    editor.focus();
+    try { document.execCommand('underline'); } catch (e) {}
+    afterEdit();
+    return;
+  }
+  if (rangeIsUnderlined(range)) {
+    stripUnderlineFromRange(range);
+    tidyInlineArtifacts();
+    afterEdit();
+    if (btn) btn.classList.remove('on');
+    setStatus('Underline hataya');
+  } else {
+    editor.focus();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    try { document.execCommand('underline'); } catch (e) {}
+    afterEdit();
+    if (btn) btn.classList.add('on');
+    setStatus('Underline lagaya');
+  }
+}
 function eachSelectedBlock(fn) {
   const blocks = selectedBlocks();
   if (blocks.length) blocks.forEach(fn);
@@ -1268,21 +1517,7 @@ function textEffectsModal() {
       });
     });
 }
-function underlineStyleModal() {
-  openModal('Underline Style', '<div class="row" style="flex-wrap:wrap">' +
-    [['single', 'Single'], ['double', 'Double'], ['dotted', 'Dotted'], ['dashed', 'Dashed'], ['wavy', 'Wavy'], ['none', 'None']]
-      .map((o) => '<button class="mbtn" data-ul="' + o[0] + '">' + o[1] + '</button>').join('') +
-    '</div><p class="hint-text">Selected text par underline style apply hogi.</p>',
-    [{ label: 'Close' }], () => {
-      $$('#modalBody [data-ul]').forEach((b) => {
-        b.onclick = () => {
-          const v = b.dataset.ul;
-          applyStyleToSelection({ textDecoration: v === 'none' ? 'none' : 'underline ' + v });
-          closeModal();
-        };
-      });
-    });
-}
+
 
 /* ---------------- paragraph / styles ---------------- */
 function applyNamedStyle(name) {
@@ -1686,11 +1921,15 @@ function insertBlankPage() {
 }
 function insertShape(type, color) {
   color = color || ($('#inkColor') ? $('#inkColor').value : '#1b6ec2');
-  let style = '';
-  if (type === 'triangle') style = 'border-bottom-color:' + color;
-  else if (type === 'arrow' || type === 'star') style = 'background:' + color;
-  else style = 'background:' + hexToRgba(color, 0.22) + ';border-color:' + color;
-  insertHtmlAtCursor('<span class="doc-shape ' + type + '" contenteditable="false" style="' + style + '"></span>&nbsp;');
+  let style = 'display:inline-flex;align-items:center;justify-content:center;text-align:center;vertical-align:middle;padding:8px;box-sizing:border-box;color:#111;min-width:80px;min-height:48px;resize:both;overflow:hidden;';
+  if (type === 'triangle') {
+    style = 'display:inline-flex;align-items:flex-start;justify-content:center;text-align:center;vertical-align:middle;padding:28px 12px 8px 12px;box-sizing:border-box;color:#fff;min-width:140px;min-height:120px;resize:both;overflow:hidden;background:' + color + ';clip-path:polygon(50% 0%,0% 100%,100% 100%);';
+  } else if (type === 'arrow' || type === 'star') {
+    style += 'background:' + color + ';color:#fff;resize:both;overflow:hidden;';
+  } else {
+    style += 'background:' + hexToRgba(color, 0.22) + ';border:2px solid ' + color + ';';
+  }
+  insertHtmlAtCursor('<span class="doc-shape ' + type + '" contenteditable="true" draggable="true" style="' + style + '">Text</span>&nbsp;');
 }
 function shapesModal() {
   openModal('Insert Shape', '' +
@@ -1750,7 +1989,7 @@ function buildChartSvg(type, title, labels, values, color) {
       body += '<text x="' + (x + bw / 2) + '" y="' + (H - 24) + '" text-anchor="middle" font-size="11" fill="#475569">' + safe(labels[i] || '') + '</text>';
     });
   }
-  return '<svg class="doc-chart" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" xmlns="http://www.w3.org/2000/svg">' +
+  return '<svg class="doc-chart" viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">' +
     '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent"></rect>' +
     '<text x="' + (W / 2) + '" y="22" text-anchor="middle" font-size="15" font-weight="600" fill="#0f172a">' + safe(title) + '</text>' +
     body + '</svg>';
@@ -1770,7 +2009,7 @@ function chartModal() {
       const values = ($('#chartValues').value || '').split(',').map((s) => parseFloat(s)).filter((n) => !isNaN(n));
       if (!values.length) { setStatus('Values sahi daalo'); return; }
       const svg = buildChartSvg(type, $('#chartTitle').value || 'Chart', labels, values, $('#chartColor').value);
-      insertHtmlAtCursor('<div class="doc-chart-wrap" contenteditable="false">' + svg + '</div><p><br></p>');
+      insertHtmlAtCursor('<div class="doc-chart-wrap" contenteditable="false" draggable="true" style="display:inline-block; resize:both; overflow:auto; max-width:100%; min-width:200px; min-height:120px;">' + svg + '</div><p><br></p>');
     } }]);
 }
 function smartArtModal() {
@@ -1781,12 +2020,13 @@ function smartArtModal() {
       const items = ($('#saItems').value || '').split(/\n+/).map((s) => s.trim()).filter(Boolean);
       if (!items.length) return;
       const layout = $('#saLayout').value;
-      let html = '<div class="doc-smartart" contenteditable="false">';
+      let inner = '<div class="doc-smartart">';
       items.forEach((t, i) => {
-        if (i) html += '<div class="sa-arrow">' + (layout === 'cycle' ? '↻' : '↓') + '</div>';
-        html += '<div class="sa-item">' + escapeHtml(t) + '</div>';
+        if (i) inner += '<div class="sa-arrow">' + (layout === 'cycle' ? '↻' : '↓') + '</div>';
+        inner += '<div class="sa-item" contenteditable="true">' + escapeHtml(t) + '</div>';
       });
-      html += '</div><p><br></p>';
+      inner += '</div>';
+      const html = '<div class="smartart-wrap" contenteditable="true" style="display:inline-block; resize:both; overflow:auto; min-width:200px; max-width:100%; vertical-align:top; outline:none;">' + inner + '</div><p><br></p>';
       insertHtmlAtCursor(html);
     } }]);
 }
@@ -2717,29 +2957,50 @@ function selectedImage() {
   el = el && (el.nodeType === 1 ? el : el.parentElement);
   while (el && el !== editor) {
     if (el.tagName === 'IMG') return el;
+    if (el.classList && el.classList.contains('img-wrap')) {
+      const img = el.querySelector('img');
+      if (img) return img;
+    }
     el = el.parentElement;
   }
+  // Fallback: clicked element might be the wrap
+  const active = document.activeElement;
+  if (active && active.classList && active.classList.contains('img-wrap')) {
+    const img = active.querySelector('img');
+    if (img) return img;
+  }
+  // Also check if any img-wrap is focused/clicked via event target
   return null;
 }
 function imageFormatModal() {
   const img = selectedImage();
   if (!img) { setStatus('Pehle image par click karo'); return; }
+  const wrap = img.closest('.img-wrap');
+  const curW = wrap ? (parseInt(wrap.style.width, 10) || '') : (parseInt(img.style.width, 10) || '');
+  const rotMatch = (img.style.transform || '').match(/rotate\((-?\d+(?:\.\d+)?)deg\)/);
+  const curRot = rotMatch ? rotMatch[1] : '0';
   openModal('Format Picture', '' +
-    '<div class="row"><label>Width (%)<input type="number" id="imgWidth" min="10" max="100" value="' + (parseInt(img.style.width, 10) || 100) + '"></label>' +
-    '<label>Border width<input type="number" id="imgBorder" min="0" max="12" value="' + (parseInt(img.style.borderWidth, 10) || 0) + '"></label></div>' +
-    '<div class="row"><label>Border color<input type="color" id="imgBorderColor" value="#1b6ec2"></label>' +
-    '<label>Alignment<select id="imgAlign"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label></div>',
+    '<div class="row"><label>Width (px)<input type="number" id="imgWidthPx" min="40" max="1200" value="' + (curW || 320) + '"></label>' +
+    '<label>Rotation (°)<input type="number" id="imgRot" min="-360" max="360" value="' + curRot + '"></label></div>' +
+    '<div class="row"><label>Border width<input type="number" id="imgBorder" min="0" max="12" value="' + (parseInt(img.style.borderWidth, 10) || 0) + '"></label>' +
+    '<label>Border color<input type="color" id="imgBorderColor" value="#1b6ec2"></label></div>' +
+    '<p class="hint-text">Image ko drag karke move kar sakte ho. Resize ke liye corner handle (CSS resize) use karo.</p>',
     [{ label: 'Cancel' }, { label: 'Apply', primary: true, onClick: () => {
-      const w = Math.max(10, Math.min(100, +$('#imgWidth').value || 100));
-      img.style.width = w + '%';
+      const w = Math.max(40, Math.min(1200, +$('#imgWidthPx').value || 320));
+      const rot = Math.max(-180, Math.min(180, +$('#imgRot').value || 0));
+      if (wrap) {
+        wrap.style.width = w + 'px';
+        wrap.style.maxWidth = '100%';
+      } else {
+        img.style.width = w + 'px';
+        img.style.maxWidth = '100%';
+      }
       img.style.height = 'auto';
+      img.style.transform = rot ? ('rotate(' + rot + 'deg)') : '';
       const bw = +$('#imgBorder').value || 0;
       img.style.border = bw ? bw + 'px solid ' + $('#imgBorderColor').value : '';
-      const align = $('#imgAlign').value;
-      img.style.display = 'block';
-      img.style.marginLeft = align === 'center' ? 'auto' : (align === 'right' ? 'auto' : '0');
-      img.style.marginRight = align === 'center' ? 'auto' : (align === 'right' ? '0' : 'auto');
       afterEdit();
+      setStatus('Image updated');
     } }]);
 }
 function imageLayer(front) {
@@ -4273,6 +4534,71 @@ function ctxAddPasteOpts(menu, disabled) {
 function ctxPrepare(x, y) {
   const sel = window.getSelection();
   if (!sel) return;
+  let targetEl = null;
+  try { targetEl = document.elementFromPoint(x, y); } catch (e) {}
+  // Agar image/wrap/object par right-click hua to usko select karo taaki Cut/Copy kaam kare
+  if (targetEl && editor.contains(targetEl)) {
+    const img = targetEl.tagName === 'IMG' ? targetEl : (targetEl.closest ? targetEl.closest('img') : null);
+    const wrap = targetEl.classList && targetEl.classList.contains('img-wrap') ? targetEl
+      : (targetEl.closest ? targetEl.closest('.img-wrap') : null);
+    const objWrap = wrap || img;
+    if (objWrap) {
+      try {
+        const r = document.createRange();
+        r.selectNode(objWrap);
+        sel.removeAllRanges();
+        sel.addRange(r);
+        saveSel();
+        return;
+      } catch (e) {}
+    }
+    // SmartArt / shapes / svg / textbox / chart objects (table ko skip karo)
+    const chartWrap = targetEl.closest ? targetEl.closest('.doc-chart-wrap') : null;
+    if (chartWrap && editor.contains(chartWrap)) {
+      try {
+        const r = document.createRange();
+        r.selectNode(chartWrap);
+        sel.removeAllRanges();
+        sel.addRange(r);
+        saveSel();
+        return;
+      } catch (e) {}
+    }
+    const smartWrap = targetEl.closest ? targetEl.closest('.smartart-wrap') : null;
+    if (smartWrap && editor.contains(smartWrap)) {
+      try {
+        const r = document.createRange();
+        r.selectNode(smartWrap);
+        sel.removeAllRanges();
+        sel.addRange(r);
+        saveSel();
+        return;
+      } catch (e) {}
+    }
+    const obj = targetEl.closest ? targetEl.closest('svg, .doc-shape, .doc-textbox, .doc-signature, .doc-smartart') : null;
+    if (obj && obj !== editor) {
+      // agar svg chart ke andar hai to wrap select karo
+      const cw = obj.closest ? obj.closest('.doc-chart-wrap') : null;
+      if (cw) {
+        try {
+          const r = document.createRange();
+          r.selectNode(cw);
+          sel.removeAllRanges();
+          sel.addRange(r);
+          saveSel();
+          return;
+        } catch (e) {}
+      }
+      try {
+        const r = document.createRange();
+        r.selectNode(obj);
+        sel.removeAllRanges();
+        sel.addRange(r);
+        saveSel();
+        return;
+      } catch (e) {}
+    }
+  }
   const hasEditorSel = !!(sel.rangeCount && editor.contains(sel.anchorNode));
   const selected = hasEditorSel && !sel.getRangeAt(0).collapsed;
   let rangeAtPoint = null;
@@ -4314,6 +4640,14 @@ function showContextMenu(x, y) {
   ctxAddItem(menu, '📋', 'Paste', 'paste', { hint: 'Ctrl+V', disabled: !editable });
   ctxAddSep(menu);
 
+  // Detect object context
+  let objEl = null;
+  try {
+    const elAt = document.elementFromPoint(lastCtxX, lastCtxY);
+    if (elAt && editor.contains(elAt)) {
+      objEl = elAt.closest ? elAt.closest('.smartart-wrap, .doc-textbox, .doc-shape, .doc-signature, .doc-chart-wrap, .img-wrap') : null;
+    }
+  } catch (e) {}
   if (inTable) {
     // Word's table menu: Insert / Delete / Select submenus + merge/split/properties
     ctxAddSub(menu, '⤒', 'Insert', [
@@ -4339,6 +4673,11 @@ function showContextMenu(x, y) {
     ctxAddItem(menu, '▦', 'Table Properties…', 'tableProps');
     ctxAddSep(menu);
   } else {
+    if (objEl) {
+      ctxAddItem(menu, '✎', 'Edit Text', 'editObjText', { disabled: !editable });
+      ctxAddItem(menu, '↻', 'Rotate 90°', 'rotate90');
+      ctxAddSep(menu);
+    }
     ctxAddItem(menu, 'A', 'Font…', 'font');
     ctxAddItem(menu, '¶', 'Paragraph…', 'paragraph');
     ctxAddSep(menu);
@@ -4396,6 +4735,52 @@ function runCtxAction(action) {
     case 'cut': restoreSel(); cmd('cut'); break;
     case 'copy': restoreSel(); cmd('copy'); break;
     case 'paste': ctxPaste(); break;
+    case 'rotate90':
+      try {
+        const img = (typeof selectedImage === 'function') ? selectedImage() : null;
+        if (img) {
+          const m = (img.style.transform || '').match(/rotate\((-?\d+(?:\.\d+)?)deg\)/);
+          let cur = m ? parseFloat(m[1]) : 0;
+          cur = (cur + 90) % 360;
+          img.style.transform = 'rotate(' + cur + 'deg)';
+          break;
+        }
+        const elAt = document.elementFromPoint(lastCtxX, lastCtxY);
+        const shp = elAt && editor.contains(elAt) ? elAt.closest('.doc-shape') : null;
+        if (shp) {
+          const m = (shp.style.transform || '').match(/rotate\((-?\d+(?:\.\d+)?)deg\)/);
+          let cur = m ? parseFloat(m[1]) : 0;
+          cur = (cur + 90) % 360;
+          shp.style.transform = 'rotate(' + cur + 'deg)';
+        }
+      } catch (e) {}
+      break;
+    case 'editObjText':
+      try {
+        const elAt = document.elementFromPoint(lastCtxX, lastCtxY);
+        const obj = elAt && editor.contains(elAt) ? elAt.closest('.smartart-wrap, .doc-textbox, .doc-shape, .doc-signature') : null;
+        if (obj) {
+          obj.focus && obj.focus();
+          const target = obj.classList.contains('smartart-wrap') ? (obj.querySelector('.sa-item') || obj) : obj;
+          if (target && target !== obj) {
+            const r = document.createRange();
+            r.selectNodeContents(target);
+            r.collapse(false);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(r);
+          } else if (obj.contentEditable === 'true') {
+            const r = document.createRange();
+            r.selectNodeContents(obj);
+            r.collapse(false);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(r);
+          }
+          editor.focus();
+        }
+      } catch (e) {}
+      break;
     case 'font': restoreSel(); fontDialog(); break;
     case 'paragraph': restoreSel(); paragraphDialog(); break;
     case 'bullets': if (editable) { restoreSel(); cmd('insertUnorderedList'); } break;
@@ -4465,7 +4850,12 @@ function fontDialog() {
           applyInline('color', color);
           applyInline('fontWeight', b ? '700' : '400');
           applyInline('fontStyle', i ? 'italic' : 'normal');
-          applyInline('textDecorationLine', u ? 'underline' : 'none');
+          if (u) {
+            applyInline('textDecorationLine', 'underline');
+          } else {
+            const ur = window.getSelection();
+            if (ur && ur.rangeCount && !ur.getRangeAt(0).collapsed) stripUnderlineFromRange(ur.getRangeAt(0));
+          }
         } else {
           editor.focus();
           editor.style.fontFamily = family;
@@ -4512,8 +4902,24 @@ function bindToolbar() {
   bindPageContextMenu();
 
   $$('#ribbon [data-cmd]').forEach((b) => {
-    b.addEventListener('click', () => cmd(b.dataset.cmd));
+    b.addEventListener('click', () => {
+      if (b.dataset.cmd === 'underline') { toggleUnderline(); return; }
+      cmd(b.dataset.cmd);
+    });
   });
+  // Toolbar/modal buttons focus na churaayein, warna editor selection collapse ho jaati hai.
+  // (Inputs/selects ko chhod kar, taaki font/size dropdowns normal chalein.)
+  document.addEventListener('mousedown', (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('input, select, textarea, option')) return;
+    const btn = t.closest('#ribbon button, #modalMask button');
+    if (btn) e.preventDefault();
+  }, true);
+
+  // Copy/cut: sirf clean formatting clipboard me jaye (dark-theme color nahi).
+  document.addEventListener('copy', (e) => richCopyHandler(e, false), true);
+  document.addEventListener('cut', (e) => richCopyHandler(e, true), true);
 
   $('#fontFamily').addEventListener('change', (e) => {
     const font = e.target.value;
@@ -4612,7 +5018,12 @@ function bindToolbar() {
   $('#modalMask').addEventListener('click', (e) => { if (e.target === $('#modalMask')) closeModal(); });
 
   // editor events
-  editor.addEventListener('input', afterEdit);
+  editor.addEventListener('input', () => {
+    afterEdit();
+    document.querySelectorAll('.doc-shape').forEach((el) => {
+      if (!el.textContent || el.textContent.trim() === '') el.innerHTML = '\u00A0';
+    });
+  });
   editor.addEventListener('focus', saveSel);
   editor.addEventListener('keyup', saveSel);
   editor.addEventListener('mouseup', saveSel);
@@ -4636,12 +5047,21 @@ function bindToolbar() {
   editor.addEventListener('mouseup', () => { if (formatPainter) applyFormatPainter(); });
   on('#btnGrowFont', 'click', () => nudgeFont(2));
   on('#btnShrinkFont', 'click', () => nudgeFont(-2));
-  on('#btnUnderlineStyle', 'click', underlineStyleModal);
   on('#btnTextEffects', 'click', textEffectsModal);
   on('#caseSelect', 'change', (e) => changeCase(e.target.value));
-  on('#btnMultilevel', 'click', () => showMLMenu($('#btnMultilevel')));
+  // Ek click = seedha Hindi multilevel (क) (ख) (ग) — gallery nahi.
+  // Gallery ke liye button par right-click ya context menu ka "Multilevel List".
+  on('#btnMultilevel', 'click', () => {
+    toggleMultilevel(root2Attr() === 'hindi' ? undefined : 'hindi');
+  });
   const bml = $('#btnMultilevel');
-  if (bml) bml.addEventListener('mousedown', (e) => e.preventDefault());
+  if (bml) {
+    bml.addEventListener('mousedown', (e) => e.preventDefault());
+    bml.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      showMLMenu(bml);
+    });
+  }
   on('#btnBorders', 'click', bordersModal);
   on('#shadeColor', 'change', (e) => applyBlockShading(e.target.value));
   on('#btnSort', 'click', () => sortSelection(false));
@@ -4850,7 +5270,8 @@ function bindToolbar() {
     }
     if (!ctrl) return;
     const k = e.key.toLowerCase();
-    if (k === 'c' && e.shiftKey) { e.preventDefault(); convertInPlace('auto'); }
+    if (k === 'u' && !e.shiftKey) { e.preventDefault(); toggleUnderline(); }
+    else if (k === 'c' && e.shiftKey) { e.preventDefault(); convertInPlace('auto'); }
     else if (k === 's' && e.shiftKey) { e.preventDefault(); saveDocAs(); }
     else if (k === 's') { e.preventDefault(); saveDoc(); }
     else if (k === 'o') { e.preventDefault(); openDoc(); }
